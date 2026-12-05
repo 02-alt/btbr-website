@@ -732,7 +732,7 @@ body.view-other .studio-canvas, body.view-other .studio-inspector,
 body.view-translate .studio-canvas, body.view-translate .studio-inspector { display: none; }
 body.view-other .studio-actions { visibility: hidden; }
 .cal-view, .stats-view, .tr-view { flex: 1; overflow-y: auto; padding: 36px 28px 120px; }
-.cal-view[hidden], .stats-view[hidden], .tr-view[hidden] { display: none; }
+.cal-view[hidden], .stats-view[hidden], .tr-view[hidden], .nb-view[hidden] { display: none; }
 .cal-view > *, .stats-view > *, .tr-view > * { max-width: 1060px; margin-left: auto; margin-right: auto; }
 .cal-view h2, .stats-view h2, .tr-view h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 .kpi-note { font-size: 12px; color: var(--ink-soft); }
