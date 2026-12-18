@@ -2627,7 +2627,7 @@ body:has(.about-bare) { background: #fff; padding: 0; }
 .apps-list {
   flex: 1;
   display: flex; flex-direction: column; justify-content: center; gap: 11px;
-  margin: 28px -18px 0;
+  width: 100%; max-width: 1120px; margin: 28px auto 0;
   font-weight: 300; color: #1a1a1a;
 }
 .al-row {
@@ -2655,15 +2655,16 @@ body:has(.about-bare) { background: #fff; padding: 0; }
 .al-dl:hover { background: #333; }
 .al-dl svg { width: 16px; height: 16px; }
 .al-shot {
-  display: flex; justify-content: center; align-items: flex-start; overflow: hidden;
+  display: flex; justify-content: center; align-items: center; overflow: hidden;
   background: linear-gradient(#ededed, #e6e6e6 62%, #dcdcdc);
+  container-type: size;
 }
+/* the whole window, never cropped: fits the strip with room around it */
 .al-shot img {
-  display: block; width: 74%; height: auto; margin-top: clamp(28px, 4.5%, 48px); border-radius: 10px;
+  display: block; width: auto; height: auto; max-width: 86cqw; max-height: 80cqh; border-radius: 10px;
   box-shadow: 0 30px 60px rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.12);
   transition: transform .6s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
-.al-row:first-child .al-shot img { width: 66%; }
 .al-shot:hover img { transform: translateY(-8px); }
 
 /* arrival / departure, same develop-in as the rest of the apps section */
@@ -2674,11 +2675,10 @@ body:has(.about-bare) { background: #fff; padding: 0; }
 .develop-out .al-row:nth-of-type(2) { animation-delay: 0.05s; }
 
 @media (max-width: 900px) {
-  .apps-list { margin: 20px -10px 0; justify-content: flex-start; }
+  .apps-list { margin: 20px auto 0; justify-content: flex-start; }
   .al-row { grid-template-columns: 1fr; height: auto; gap: 0; }
   .al-side { gap: 22px; padding: 20px; }
   .al-shot { height: 64vw; max-height: 380px; order: -1; }
-  .al-shot img, .al-row:first-child .al-shot img { width: 84%; margin-top: 7%; }
 }
 @media (max-width: 480px) {
   .al-id { grid-template-columns: 52px 1fr; gap: 14px; }
