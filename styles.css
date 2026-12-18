@@ -2410,3 +2410,137 @@ body:has(.about-bare) { background: #fff; padding: 0; }
 .cur-menu-item[aria-checked="true"]::before { content: "✓"; position: absolute; left: 8px; font-size: 12px; }
 .cur-menu-item:focus, .cur-menu-item:hover { background: #0a84ff; color: #fff; outline: none; }
 .cur-menu-sep { height: 1px; margin: 5px 8px; background: rgba(0, 0, 0, 0.1); }
+
+/* ===== app pages as a catalogue spread (/apps/reed/, /apps/cabin/) =====
+   Left: a 5-column grid of grey "photo" tiles, one object each. Right: the text
+   (Download first). The second spread shows the app in MacBook Pro bezels;
+   each MacBook opens its window screenshot in the shared lightbox. */
+.spread-frame { padding-bottom: 40px; }
+.spread { display: flex; flex-direction: column; gap: 14px; margin: 26px -18px 0; }
+.sp {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  column-gap: clamp(36px, 6vw, 120px);
+  padding-right: 56px;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  color: #1a1a1a;
+}
+.sp-two { padding-top: 14px; border-top: 1px solid #eee; }
+.sp-name {
+  position: absolute; right: 8px; top: 4px; margin: 0;
+  writing-mode: vertical-rl;
+  font-size: 19px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase;
+}
+.sp-next {
+  position: absolute; right: 10px; bottom: 6px;
+  writing-mode: vertical-rl; font-size: 13px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+}
+.sp-next:hover { color: var(--fg); }
+.sp-no { position: absolute; right: 56px; bottom: 2px; font-size: 13px; }
+
+/* the tiles */
+.sp-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(5px, .6vw, 11px); align-content: start; }
+.sp-t, .sp-w { position: relative; background: linear-gradient(#ececec 0%, #e6e6e6 62%, #dedede 100%); }
+.sp-t { aspect-ratio: 1; overflow: hidden; }
+.sp-o { position: absolute; left: 50%; top: 53%; width: 54%; height: 54%; transform: translate(-50%, -50%); }
+.sp-o img {
+  position: relative; z-index: 2; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 3px;
+  box-shadow: 0 1px 1px rgba(0,0,0,.18), 0 10px 14px -6px rgba(0,0,0,.35);
+}
+.spread-frame .sp-grid .sp-t:not(.is-cd):not(.is-board):not(.is-avatar) .sp-o img { border-radius: 2px; }
+.sp-t.is-avatar .sp-o img { border-radius: 50%; }
+.sp-t.is-board .sp-o img { object-fit: contain; border-radius: 0; box-shadow: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.28)); }
+/* vinyl: the record slides out to the right of its sleeve */
+.sp-t.is-vinyl .sp-o { left: 42%; }
+.sp-o i {
+  position: absolute; z-index: 1; top: 2%; left: 35%; width: 96%; height: 96%; border-radius: 50%;
+  background: radial-gradient(circle closest-side, #ddd 0 6.5%, #c33 7.5% 32%, #111 33% 37%, #1b1b1b 39%, #0c0c0c 65%, #1d1d1d 67%, #0b0b0b 87%, #202020 89%, #0a0a0a 100%);
+  box-shadow: 0 10px 14px -6px rgba(0,0,0,.4);
+}
+/* CD: the cover inside a jewel case with its hinge */
+.sp-t.is-cd .sp-o {
+  width: 58.4%; height: 51.7%;
+  background: linear-gradient(90deg, rgba(255,255,255,.55) 0 8.6%, rgba(0,0,0,.12) 8.6% 9.6%, rgba(255,255,255,.28) 9.6%);
+  border: 1px solid rgba(255,255,255,.9);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 10px 14px -6px rgba(0,0,0,.3);
+}
+.sp-t.is-cd .sp-o img { position: absolute; left: 13.5%; top: 5.4%; width: 80%; height: 88%; border-radius: 0; box-shadow: none; }
+.sp-t.is-cd .sp-o::after { content: ""; position: absolute; inset: 0; z-index: 3; background: linear-gradient(120deg, rgba(255,255,255,.45), rgba(255,255,255,0) 40%, rgba(255,255,255,0) 70%, rgba(255,255,255,.18)); }
+
+/* the text */
+.sp-text { padding-top: clamp(40px, 10vw, 176px); font-size: 16px; line-height: 1.32; text-align: justify; hyphens: auto; -webkit-hyphens: auto; max-width: 560px; }
+.sp-two .sp-text { padding-top: clamp(40px, 22vw, 416px); }
+.sp-text p { margin: 0 0 1.32em; }
+.sp-text b { font-weight: 500; text-transform: uppercase; }
+.sp-text .sp-gap { margin-top: 2.6em; }
+.sp-dl {
+  display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 24px; margin: 0 0 12px;
+  background: #111; color: #fff; text-decoration: none; font-weight: 400; font-size: 19px; letter-spacing: .01em;
+  transition: background .2s ease;
+}
+.sp-dl:hover { background: #333; }
+.sp-dl svg { width: 20px; height: 20px; flex: none; }
+.sp-dl small { margin-left: auto; font-size: 14px; color: #9a9a9a; font-weight: 300; }
+.sp-text .sp-links { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; margin-bottom: 46px; text-align: left; }
+.sp-links a { color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; }
+.sp-links span { color: #999; }
+.sp-two .sp-dl { margin-top: 2.6em; }
+
+/* the MacBooks */
+.sp-macs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(5px, .6vw, 11px); align-content: start; }
+.sp-w { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 6% 0; }
+.sp-w:nth-child(1) { grid-column: span 5; aspect-ratio: 5 / 3; padding: 0; }
+.sp-w:nth-child(2), .sp-w:nth-child(5) { grid-column: span 3; aspect-ratio: 3 / 2; padding: 0; }
+.sp-w:nth-child(3), .sp-w:nth-child(4) { grid-column: span 2; padding: 0; }
+.sp-w figcaption { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: #8a8a8a; letter-spacing: .02em; }
+.sp-dev {
+  position: relative; display: block; width: 84%; padding: 0; border: 0; background: none; cursor: zoom-in;
+  filter: drop-shadow(0 20px 26px rgba(0,0,0,.18)); transition: transform .35s cubic-bezier(.22,.61,.36,1);
+}
+.sp-w:nth-child(1) .sp-dev { width: 81%; }
+.sp-w:nth-child(3) .sp-dev, .sp-w:nth-child(4) .sp-dev { width: 90%; }
+.sp-dev:hover { transform: translateY(-3px); }
+.sp-dev:focus-visible { outline: 2px solid #111; outline-offset: 6px; }
+.sp-bezel { position: relative; z-index: 1; display: block; width: 100%; height: auto; pointer-events: none; }
+.sp-scr { position: absolute; left: 10.77%; top: 11.25%; width: 78.46%; height: 77.5%; overflow: hidden; background: #0b0d10 url("/assets/mac-wallpaper.webp") center / cover no-repeat; }
+.sp-win {
+  position: absolute; left: 50%; top: 51.5%; height: 92%; aspect-ratio: var(--ar); max-width: 94%;
+  transform: translate(-50%, -50%); border-radius: 1.2% / 1.4%; overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 12px 32px rgba(0,0,0,.55);
+}
+.sp-win img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* arrival + leaving, like the other app pages */
+.spread-frame .sp:first-child .sp-grid,
+.spread-frame .sp:first-child .sp-text { animation: home-develop 0.95s both cubic-bezier(0.22, 0.61, 0.36, 1); }
+.spread-frame .sp:first-child .sp-grid { animation-delay: .2s; }
+.spread-frame .sp:first-child .sp-text { animation-delay: .34s; }
+.develop-out .spread { animation: home-undevelop 0.36s .05s both cubic-bezier(0.55, 0, 0.75, 0.4); }
+
+/* narrower: text first (so Download is right there), then the tiles */
+@media (max-width: 900px) {
+  .spread { margin: 18px -12px 0; }
+  .sp { grid-template-columns: minmax(0, 1fr); padding-right: 0; row-gap: 28px; }
+  .sp-text, .sp-two .sp-text { order: -1; padding-top: 0; max-width: none; }
+  .sp-name { position: static; writing-mode: horizontal-tb; order: -2; font-size: 15px; }
+  .sp-next { position: static; writing-mode: horizontal-tb; justify-self: end; }
+  .sp-no { display: none; }
+  .sp-two .sp-text { order: 1; }
+  .sp-two .sp-dl { margin-top: 1.6em; }
+  .sp-macs { grid-template-columns: minmax(0, 1fr); }
+  .sp-w:nth-child(n) { grid-column: auto; aspect-ratio: 4 / 3; }
+  .sp-w:nth-child(n) .sp-dev { width: 86%; }
+  .sp-dl { height: 58px; font-size: 17px; padding: 0 18px; }
+}
+@media (max-width: 480px) {
+  .sp-text { font-size: 15px; text-align: left; }
+  .sp-dl { flex-wrap: wrap; height: auto; padding: 14px 18px; row-gap: 2px; }
+  .sp-dl span { white-space: nowrap; }
+  .sp-dl small { flex-basis: 100%; margin-left: 34px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-dev, .sp-dev:hover { transition: none; transform: none; }
+}

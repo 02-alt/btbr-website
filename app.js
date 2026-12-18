@@ -168,6 +168,15 @@
 
   // make every screenshot (and the about photo) open in the shared lightbox
   function wireImages() {
+    // the MacBooks on the app pages open their window screenshot
+    var devs = document.querySelectorAll(".sp-dev[data-full]");
+    for (var d = 0; d < devs.length; d++) {
+      if (devs[d].__zoom) continue;
+      devs[d].__zoom = true;
+      devs[d].addEventListener("click", function () {
+        openLightbox(this.getAttribute("data-full"), this.getAttribute("aria-label") || "");
+      });
+    }
     var imgs = document.querySelectorAll(".shot img, .about-photo");
     for (var i = 0; i < imgs.length; i++) {
       var im = imgs[i];
@@ -1749,7 +1758,7 @@
     if (window.__btbrFR) return Promise.resolve();
     if (!frLoading) frLoading = new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = "/i18n/fr.js?v=1";
+      s.src = "/i18n/fr.js?v=2";
       s.onload = res;
       s.onerror = function () { frLoading = null; rej(); };
       document.head.appendChild(s);
