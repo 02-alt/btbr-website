@@ -231,5 +231,12 @@ window.__btbrFR = {
   "Reed on a MacBook: the podcast player floating over the feed": "Reed sur un MacBook : le lecteur de podcast qui flotte au-dessus du fil",
   "<b>Views</b> Read from left to right, top to bottom: the feed, this week’s videos, articles and films from every source in one grid / a video, opened in place with its description, without leaving Reed / a film from Letterboxd, with the review and the poster / adding a source: paste a link, Reed works out what it is / the podcast player, floating at the bottom while the feed carries on.": "<b>Vues</b> De gauche à droite, de haut en bas : le fil, les vidéos, articles et films de la semaine, de toutes les sources, dans une seule grille / une vidéo, ouverte sur place avec sa description, sans quitter Reed / un film de Letterboxd, avec la critique et l’affiche / ajouter une source : collez un lien, Reed devine ce que c’est / le lecteur de podcast, qui flotte en bas pendant que le fil continue.",
   "<b>Also</b> Mini-player mode: hide Reed and keep only the podcast or video in a small window on top of everything, in three sizes / chapters for long reviews / profiles you can share / week-by-week grouping / a filter for every source type.": "<b>Aussi</b> Le mode mini-lecteur : masquez Reed et gardez seulement le podcast ou la vidéo dans une petite fenêtre au-dessus de tout, en trois tailles / des chapitres pour les longues critiques / des profils à partager / un regroupement semaine par semaine / un filtre pour chaque type de source.",
-  "<b>First launch</b> If macOS says it can’t verify the developer, right-click Reed and choose Open. It only needs the network to fetch your feeds.": "<b>Premier lancement</b> Si macOS indique qu’il ne peut pas vérifier le développeur, faites un clic droit sur Reed et choisissez Ouvrir. Il n’a besoin que du réseau pour récupérer vos fils."
+  "<b>First launch</b> If macOS says it can’t verify the developer, right-click Reed and choose Open. It only needs the network to fetch your feeds.": "<b>Premier lancement</b> Si macOS indique qu’il ne peut pas vérifier le développeur, faites un clic droit sur Reed et choisissez Ouvrir. Il n’a besoin que du réseau pour récupérer vos fils.",
+  // apps menu as one row per app (2026-12-18)
+  "One feed for every source you follow.": "Un seul fil pour toutes les sources que vous suivez.",
+  "A cover-first player for your Bandcamp collection.": "Un lecteur pour votre collection Bandcamp, pochettes d’abord.",
+  "macOS 26+ · 5.0 MB · Free": "macOS 26+ · 5,0 Mo · Gratuit",
+  "macOS 14+ · 15.2 MB · Free": "macOS 14+ · 15,2 Mo · Gratuit",
+  "See Reed": "Voir Reed",
+  "See Cabin": "Voir Cabin",
 };

@@ -24,20 +24,72 @@
     close.setAttribute("aria-label", "Close");
     close.innerHTML = "&times;";
     box.appendChild(close);
+    // Apple-style arrows to step through the other pictures of the page
+    // (only shown when the picture belongs to a set)
+    [["prev", "Previous", "M15 5l-7 7 7 7"], ["next", "Next", "M9 5l7 7-7 7"]].forEach(function (a) {
+      var b = document.createElement("button");
+      b.className = "lightbox-nav lightbox-" + a[0];
+      b.type = "button";
+      b.setAttribute("aria-label", a[1]);
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + a[2] + '"/></svg>';
+      b.addEventListener("click", function (e) { e.stopPropagation(); stepLightbox(a[0] === "next" ? 1 : -1); });
+      box.appendChild(b);
+    });
+    var count = document.createElement("div");
+    count.className = "lightbox-count";
+    box.appendChild(count);
     document.body.appendChild(box);
-    // tap anywhere (backdrop, image or the × button) closes
+    // tap anywhere else (backdrop, image or the × button) closes
     box.addEventListener("click", function () {
       box.classList.remove("open");
     });
+    // swipe left / right on touch screens
+    var x0 = null;
+    box.addEventListener("touchstart", function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    box.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) { box.__swiped = true; stepLightbox(dx < 0 ? 1 : -1); setTimeout(function () { box.__swiped = false; }, 400); }
+    });
+    box.addEventListener("click", function (e) { if (box.__swiped) { e.stopImmediatePropagation(); box.classList.add("open"); } }, true);
     window.__btbrLightbox = box;
   }
   var lightbox = window.__btbrLightbox;
 
-  function openLightbox(src, alt) {
-    var img = lightbox.querySelector("img");
-    img.src = src;
-    img.alt = alt || "";
+  // set: optional list of {src, alt} the picture belongs to; i: its place in it
+  function openLightbox(src, alt, set, i) {
+    lightbox.__set = set && set.length > 1 ? set : null;
+    lightbox.__i = lightbox.__set ? i : 0;
+    showLightbox(src, alt, false);
     lightbox.classList.add("open");
+  }
+  function showLightbox(src, alt, fade) {
+    var img = lightbox.querySelector("img");
+    var set = lightbox.__set, i = lightbox.__i;
+    lightbox.classList.toggle("has-set", !!set);
+    if (set) {
+      lightbox.querySelector(".lightbox-prev").disabled = i <= 0;
+      lightbox.querySelector(".lightbox-next").disabled = i >= set.length - 1;
+      lightbox.querySelector(".lightbox-count").textContent = (i + 1) + " / " + set.length;
+      // warm up the neighbours so stepping feels instant
+      [i - 1, i + 1].forEach(function (k) { if (set[k]) { var p = new Image(); p.src = set[k].src; } });
+    }
+    if (!fade) { img.src = src; img.alt = alt || ""; return; }
+    img.classList.add("is-swapping");
+    var swap = function () {
+      img.onload = function () { img.classList.remove("is-swapping"); img.onload = null; };
+      img.src = src; img.alt = alt || "";
+      if (img.complete) img.onload();
+    };
+    setTimeout(swap, 140);
+  }
+  function stepLightbox(d) {
+    var set = lightbox.__set;
+    if (!set || !lightbox.classList.contains("open")) return;
+    var k = lightbox.__i + d;
+    if (k < 0 || k >= set.length) return;
+    lightbox.__i = k;
+    showLightbox(set[k].src, set[k].alt, true);
   }
 
   function reflect() {
@@ -169,14 +221,18 @@
   // make every screenshot (and the about photo) open in the shared lightbox
   function wireImages() {
     // the MacBooks on the app pages open their window screenshot
+    // (each opens in the lightbox with arrows to the others of the page)
     var devs = document.querySelectorAll(".sp-dev[data-full]");
-    for (var d = 0; d < devs.length; d++) {
-      if (devs[d].__zoom) continue;
-      devs[d].__zoom = true;
-      devs[d].addEventListener("click", function () {
-        openLightbox(this.getAttribute("data-full"), this.getAttribute("aria-label") || "");
-      });
-    }
+    var devSet = Array.prototype.map.call(devs, function (el) {
+      return { src: el.getAttribute("data-full"), alt: el.getAttribute("aria-label") || "" };
+    });
+    Array.prototype.forEach.call(devs, function (el, k) {
+      if (el.__zoom) return;
+      el.__zoom = true;
+      el.addEventListener("click", function () { openLightbox(devSet[k].src, devSet[k].alt, devSet, k); });
+    });
+    var shots = document.querySelectorAll(".shot img");
+    var shotSet = Array.prototype.map.call(shots, function (el) { return { src: el.currentSrc || el.src, alt: el.alt }; });
     var imgs = document.querySelectorAll(".shot img, .about-photo");
     for (var i = 0; i < imgs.length; i++) {
       var im = imgs[i];
@@ -184,7 +240,9 @@
       im.__zoom = true;
       im.style.cursor = "zoom-in";
       im.addEventListener("click", function () {
-        openLightbox(this.currentSrc || this.src, this.alt);
+        var k = Array.prototype.indexOf.call(shots, this);
+        if (k >= 0) shotSet[k] = { src: this.currentSrc || this.src, alt: this.alt };
+        openLightbox(this.currentSrc || this.src, this.alt, k >= 0 ? shotSet : null, k);
       });
     }
   }
@@ -193,6 +251,10 @@
     if (e.key === "Escape") {
       var lb = document.getElementById("lightbox");
       if (lb) lb.classList.remove("open");
+    }
+    if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && lightbox.classList.contains("open")) {
+      e.preventDefault();
+      stepLightbox(e.key === "ArrowRight" ? 1 : -1);
     }
   });
 
@@ -1758,7 +1820,7 @@
     if (window.__btbrFR) return Promise.resolve();
     if (!frLoading) frLoading = new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = "/i18n/fr.js?v=2";
+      s.src = "/i18n/fr.js?v=3";
       s.onload = res;
       s.onerror = function () { frLoading = null; rej(); };
       document.head.appendChild(s);

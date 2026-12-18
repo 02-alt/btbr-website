@@ -23,7 +23,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-p3-light.png?v=5" media="(prefers-color-scheme: dark)" />
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=5" />
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=4" />
-  <link rel="stylesheet" href="/styles.css?v=56" />
+  <link rel="stylesheet" href="/styles.css?v=57" />
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebSite","@id":"https://buildtoberemembered.com/#website","name":"builtoberemembered","url":"https://buildtoberemembered.com/","description":"Free, minimal macOS apps made to be used every day.","inLanguage":"en","publisher":{"@id":"https://buildtoberemembered.com/#org"}}
   </script>
@@ -45,7 +45,7 @@
       </div>
     </header>
 
-    <main class="feed">
+    <main class="apps-list">
       <h1 class="sr-only">builtoberemembered — free, minimal macOS apps</h1>
 
       <!-- hidden from the menu (page kept at /notch/)
@@ -68,21 +68,37 @@
       </a>
       -->
 
-      <a class="tile" href="/apps/reed/">
-        <span class="tile-img">
-          <img class="tile-bg" src="/assets/work/tahoe-bg.webp" alt="" aria-hidden="true" />
-          <img class="tile-app" src="/assets/work/fg-reed.webp" alt="Reed on macOS" />
-        </span>
-        <span class="tile-cap">Reed · RSS Reader</span>
-      </a>
+      <article class="al-row">
+        <div class="al-side">
+          <a class="al-id" href="/apps/reed/">
+            <img class="al-ico is-sq" src="/assets/rssreader.png" alt="" width="64" height="64" />
+            <span class="al-txt"><span class="al-name">Reed</span><span class="al-line">One feed for every source you follow.</span></span>
+          </a>
+          <div class="al-meta">
+            <span class="al-small">macOS 26+ · 5.0 MB · Free</span>
+            <a class="al-dl" href="https://github.com/02-alt/btbr-website/releases/download/reed/Reed-1.26.10.7.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg><span>Download</span></a>
+          </div>
+        </div>
+        <a class="al-shot" href="/apps/reed/" aria-label="See Reed">
+          <img src="/assets/work/reed-mac-feed.webp" alt="" />
+        </a>
+      </article>
 
-      <a class="tile" href="/apps/cabin/">
-        <span class="tile-img">
-          <img class="tile-bg" src="/assets/work/tahoe-bg.webp" alt="" aria-hidden="true" />
-          <img class="tile-app" src="/assets/work/fg-cabin.webp" alt="Cabin on macOS" />
-        </span>
-        <span class="tile-cap">Cabin · Bandcamp Player</span>
-      </a>
+      <article class="al-row">
+        <div class="al-side">
+          <a class="al-id" href="/apps/cabin/">
+            <img class="al-ico" src="/assets/cabin.png?v=6" alt="" width="64" height="64" />
+            <span class="al-txt"><span class="al-name">Cabin</span><span class="al-line">A cover-first player for your Bandcamp collection.</span></span>
+          </a>
+          <div class="al-meta">
+            <span class="al-small">macOS 14+ · 15.2 MB · Free</span>
+            <a class="al-dl" href="https://github.com/02-alt/btbr-website/releases/download/cabin/Cabin-1.26.12.45.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg><span>Download</span></a>
+          </div>
+        </div>
+        <a class="al-shot" href="/apps/cabin/" aria-label="See Cabin">
+          <img src="/assets/work/cabin-mac-crate.webp" alt="" />
+        </a>
+      </article>
 
       <!-- hidden from the menu (page kept at /tidal/)
       <a class="tile" href="/apps/tidal/">
@@ -98,6 +114,6 @@
     <div class="joke-overlay" aria-hidden="true">THE END</div>
   </div>
 
-  <script src="/app.js?v=49"></script>
+  <script src="/app.js?v=50"></script>
 </body>
 </html>

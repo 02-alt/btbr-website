@@ -783,6 +783,55 @@ a.feedbar-brand:hover { opacity: 0.55; }
   background: rgba(255, 255, 255, 0.28);
 }
 
+/* Apple-style arrows: round frosted buttons either side, only for a set */
+.lightbox-nav {
+  position: fixed;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: background 0.15s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+.lightbox-nav svg { width: 24px; height: 24px; }
+.lightbox-prev { left: 22px; }
+.lightbox-next { right: 22px; }
+.lightbox.has-set .lightbox-nav { display: flex; }
+.lightbox-nav:hover:not(:disabled) { background: rgba(255, 255, 255, 0.28); }
+.lightbox-nav:active:not(:disabled) { transform: scale(0.94); }
+.lightbox-nav:disabled { opacity: 0.32; cursor: default; }
+.lightbox-nav:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.lightbox-count {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: none;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.lightbox.has-set .lightbox-count { display: block; }
+.lightbox img { transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.14s ease; }
+.lightbox img.is-swapping { opacity: 0; }
+@media (max-width: 760px) {
+  .lightbox-nav { top: auto; bottom: 14px; margin-top: 0; width: 46px; height: 46px; }
+  .lightbox-prev { left: calc(50% - 110px); }
+  .lightbox-next { right: calc(50% - 110px); }
+  .lightbox-count { bottom: 29px; }
+}
+
 @media (max-width: 760px) {
   .about-photo {
     width: 100%;
@@ -2543,4 +2592,97 @@ body:has(.about-bare) { background: #fff; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-dev, .sp-dev:hover { transition: none; transform: none; }
+}
+
+/* big enough screens: each spread is one full screen and the scroll snaps
+   ("magnetic") from the first to the second, then lets go for the FAQ.
+   Spread 1 starts under the header (108px from the top of the page). */
+@media (min-width: 901px) and (min-height: 600px) {
+  html:has(.spread-frame) { scroll-snap-type: y mandatory; }
+  .spread-frame .spread { gap: 0; }
+  .spread-frame .sp {
+    --g: clamp(5px, .6vw, 11px);
+    box-sizing: border-box; height: var(--h); padding-bottom: 24px;
+    scroll-snap-align: start; scroll-snap-stop: always;
+  }
+  .spread-frame .sp:first-child { --h: calc(100dvh - 108px); scroll-margin-top: 108px; grid-template-columns: auto minmax(0, 1fr); }
+  .spread-frame .sp-two { --h: calc(100dvh - 24px); scroll-margin-top: 12px; padding-top: 12px; margin-top: 12px; grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); }
+  .spread-frame .project-foot { scroll-snap-align: end; }
+
+  /* the tiles: 7 rows that fit the screen height, so the grid takes its width from that */
+  .spread-frame .sp-grid { gap: var(--g); width: min(calc((var(--h) - 24px - 6 * var(--g)) * 5 / 7 + 4 * var(--g)), 56vw); }
+  .spread-frame .sp:first-child .sp-text { padding-top: clamp(0px, 7vh, 90px); align-self: start; }
+
+  /* the MacBooks fill the screen: Fig. 01 across the top, then two pairs */
+  .spread-frame .sp-macs { gap: var(--g); height: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1.4fr 1fr 1fr; }
+  .spread-frame .sp-w:nth-child(n) { grid-column: auto; aspect-ratio: auto; padding: 0; container-type: size; }
+  .spread-frame .sp-w:nth-child(1) { grid-column: span 2; }
+  .spread-frame .sp-w:nth-child(n) .sp-dev { width: min(86cqw, 122cqh); }
+  .spread-frame .sp-two .sp-text { padding-top: 0; align-self: end; }
+}
+
+/* ============ apps menu (/apps/) — one row per app: a light panel with the
+   icon, name, one line, size and Download, beside a wide strip of the app
+   (2026-12-18) ============ */
+.apps-list {
+  flex: 1;
+  display: flex; flex-direction: column; justify-content: center; gap: 11px;
+  margin: 28px -18px 0;
+  font-weight: 300; color: #1a1a1a;
+}
+.al-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 11px;
+  height: clamp(300px, calc((100dvh - 210px) / 2), 470px);
+}
+.al-side {
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 22px 24px; background: #f6f6f6; min-width: 0;
+}
+.al-id { display: grid; grid-template-columns: 64px 1fr; gap: 20px; align-items: center; color: inherit; text-decoration: none; }
+.al-ico { width: 64px; height: 64px; filter: drop-shadow(0 8px 10px rgba(0,0,0,.18)); }
+.al-ico.is-sq { width: 56px; height: 56px; margin: 4px; border-radius: 22%; }
+.al-txt { display: flex; flex-direction: column; min-width: 0; }
+.al-name { font-size: 17px; }
+.al-line { font-size: 15px; color: #888; margin-top: 3px; }
+.al-id:hover .al-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.al-meta { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.al-small { font-size: 13px; color: #999; }
+.al-dl {
+  display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px; flex: none;
+  background: #111; color: #fff; text-decoration: none; font-size: 14px; font-weight: 400;
+  transition: background .2s ease;
+}
+.al-dl:hover { background: #333; }
+.al-dl svg { width: 16px; height: 16px; }
+.al-shot {
+  display: flex; justify-content: center; align-items: flex-start; overflow: hidden;
+  background: linear-gradient(#ededed, #e6e6e6 62%, #dcdcdc);
+}
+.al-shot img {
+  display: block; width: 74%; height: auto; margin-top: clamp(28px, 4.5%, 48px); border-radius: 10px;
+  box-shadow: 0 30px 60px rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.12);
+  transition: transform .6s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.al-row:first-child .al-shot img { width: 66%; }
+.al-shot:hover img { transform: translateY(-8px); }
+
+/* arrival / departure, same develop-in as the rest of the apps section */
+.feed-home .al-row { animation: home-develop 0.95s both cubic-bezier(0.22, 0.61, 0.36, 1); }
+.feed-home .al-row:nth-of-type(1) { animation-delay: 0.20s; }
+.feed-home .al-row:nth-of-type(2) { animation-delay: 0.34s; }
+.develop-out .al-row { animation: home-undevelop 0.36s both cubic-bezier(0.55, 0, 0.75, 0.4); }
+.develop-out .al-row:nth-of-type(2) { animation-delay: 0.05s; }
+
+@media (max-width: 900px) {
+  .apps-list { margin: 20px -10px 0; justify-content: flex-start; }
+  .al-row { grid-template-columns: 1fr; height: auto; gap: 0; }
+  .al-side { gap: 22px; padding: 20px; }
+  .al-shot { height: 64vw; max-height: 380px; order: -1; }
+  .al-shot img, .al-row:first-child .al-shot img { width: 84%; margin-top: 7%; }
+}
+@media (max-width: 480px) {
+  .al-id { grid-template-columns: 52px 1fr; gap: 14px; }
+  .al-ico { width: 52px; height: 52px; }
+  .al-ico.is-sq { width: 46px; height: 46px; margin: 3px; }
+  .al-meta { flex-wrap: wrap; }
 }
