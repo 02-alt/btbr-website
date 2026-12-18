@@ -823,7 +823,7 @@ a.feedbar-brand:hover { opacity: 0.55; }
   font-variant-numeric: tabular-nums;
 }
 .lightbox.has-set .lightbox-count { display: block; }
-.lightbox img { transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.14s ease; }
+.lightbox img { flex: none; object-fit: contain; transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.14s ease; }
 .lightbox img.is-swapping { opacity: 0; }
 @media (max-width: 760px) {
   .lightbox-nav { top: auto; bottom: 14px; margin-top: 0; width: 46px; height: 46px; }

@@ -74,15 +74,28 @@
       // warm up the neighbours so stepping feels instant
       [i - 1, i + 1].forEach(function (k) { if (set[k]) { var p = new Image(); p.src = set[k].src; } });
     }
-    if (!fade) { img.src = src; img.alt = alt || ""; return; }
     img.classList.add("is-swapping");
     var swap = function () {
-      img.onload = function () { img.classList.remove("is-swapping"); img.onload = null; };
+      img.onload = function () { img.onload = null; fitLightbox(); img.classList.remove("is-swapping"); };
       img.src = src; img.alt = alt || "";
-      if (img.complete) img.onload();
+      if (img.complete && img.naturalWidth) img.onload();
     };
-    setTimeout(swap, 140);
+    if (fade) setTimeout(swap, 140); else swap();
   }
+  // size the picture ourselves (fit the screen, never upscale): Safari kept a
+  // swapped picture at a tiny size when left to the flex layout
+  function fitLightbox() {
+    var img = lightbox.querySelector("img");
+    var nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh) return;
+    var phone = window.innerWidth <= 760;
+    var maxW = phone ? window.innerWidth - 28 : window.innerWidth * 0.94;
+    var maxH = window.innerHeight * (phone ? 0.82 : 0.92);
+    var k = Math.min(1, maxW / nw, maxH / nh);
+    img.style.width = Math.round(nw * k) + "px";
+    img.style.height = Math.round(nh * k) + "px";
+  }
+  window.addEventListener("resize", function () { if (lightbox.classList.contains("open")) fitLightbox(); });
   function stepLightbox(d) {
     var set = lightbox.__set;
     if (!set || !lightbox.classList.contains("open")) return;
