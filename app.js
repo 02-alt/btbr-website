@@ -197,6 +197,7 @@
     }
     wireFaq();
     wireImages();
+    wireDevices();
     wireReveal();
     applyLang(false);
     if (window.__btbrInitCuration) window.__btbrInitCuration();
@@ -258,6 +259,92 @@
         openLightbox(this.currentSrc || this.src, this.alt, k >= 0 ? shotSet : null, k);
       });
     }
+  }
+
+  // ---- the device switcher on an app page (.sp-devs): Mac / Both / iPhone
+  // above one mockup stage (idea from the folio Lab). The words underneath swap
+  // the screens; a device opens its screens in the lightbox. CSS does the moves.
+  function wireDevices() {
+    var root = document.querySelector(".sp-devs");
+    if (!root || root.__wired) return;
+    root.__wired = true;
+    var seg = root.querySelector(".sp-seg"), thumb = seg.querySelector(".sp-seg-thumb");
+    var views = [].slice.call(seg.querySelectorAll("button"));
+    var mac = root.querySelector(".sp-mac"), ip = root.querySelector(".sp-ip");
+    var macImg = mac.querySelector(".sp-win img"), ipImg = ip.querySelector(".sp-ips img");
+    var picks = [].slice.call(root.querySelectorAll(".sp-scenes button"));
+    var scenes = picks.map(function (b) {
+      return { mac: b.getAttribute("data-mac"), macAlt: b.getAttribute("data-mac-alt"),
+               ip: b.getAttribute("data-ip"), ipAlt: b.getAttribute("data-ip-alt") };
+    });
+    var cur = Math.max(0, picks.findIndex(function (b) { return b.getAttribute("aria-pressed") === "true"; }));
+
+    function place() {
+      if (!root.isConnected) return;
+      var on = views.filter(function (b) { return b.getAttribute("data-v") === root.getAttribute("data-view"); })[0] || views[0];
+      views.forEach(function (b) { b.setAttribute("aria-pressed", String(b === on)); });
+      thumb.style.width = on.offsetWidth + "px";
+      thumb.style.transform = "translateX(" + on.offsetLeft + "px)";
+    }
+    function setView(v) {
+      root.setAttribute("data-view", v);
+      // the device that steps away leaves the tab order too
+      mac.inert = v === "iphone"; ip.inert = v === "mac";
+      place();
+    }
+    function swap(img, src, alt) {
+      if (img.getAttribute("src") === src) { img.__swap = null; img.classList.remove("is-swapping"); return; }
+      var put = function () {
+        img.src = src;
+        // keep the label in the page's language (and its English for the EN/FR switch)
+        var dev = img.closest(".sp-dev"), said = tr(alt);
+        if (said !== alt) dev.setAttribute("data-en-aria-label", alt); else dev.removeAttribute("data-en-aria-label");
+        dev.setAttribute("aria-label", said);
+      };
+      if (reduceMotion) { put(); return; }
+      var next = new Image(); next.src = src;
+      img.classList.add("is-swapping");
+      // wait for the fade-out and the new picture (decoded, or at least loaded), but never
+      // longer than ~1 s: decode() can stall, and a screen must not stay blank
+      var ready = new Promise(function (ok) {
+        if (next.decode) next.decode().then(ok, ok);
+        next.onload = next.onerror = ok;
+        setTimeout(ok, 1000);
+      });
+      var token = img.__swap = {};
+      Promise.all([ready, new Promise(function (ok) { setTimeout(ok, 200); })]).then(function () {
+        if (img.__swap !== token) return;   // a newer pick took over
+        put(); setTimeout(function () { img.classList.remove("is-swapping"); }, 30);
+      });
+    }
+    function show(k) {
+      cur = k;
+      picks.forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === k)); });
+      swap(macImg, scenes[k].mac, scenes[k].macAlt);
+      swap(ipImg, scenes[k].ip, scenes[k].ipAlt);
+    }
+    views.forEach(function (b) {
+      b.addEventListener("click", function () { if (root.getAttribute("data-view") !== b.getAttribute("data-v")) setView(b.getAttribute("data-v")); });
+    });
+    picks.forEach(function (b, i) { b.addEventListener("click", function () { if (i !== cur) show(i); }); });
+    // each device opens all of its screens, starting from the one showing
+    [[mac, "mac"], [ip, "ip"]].forEach(function (d) {
+      d[0].addEventListener("click", function () {
+        var set = scenes.map(function (s) { return { src: s[d[1]], alt: tr(s[d[1] + "Alt"]) }; });
+        openLightbox(set[cur].src, set[cur].alt, set, cur);
+      });
+    });
+    setView(root.getAttribute("data-view") || "both");
+    requestAnimationFrame(function () { seg.classList.add("is-ready"); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+    window.__btbrDevPlace = place;
+    if (!window.__btbrDevResize) {
+      window.__btbrDevResize = true;
+      window.addEventListener("resize", function () { if (window.__btbrDevPlace) window.__btbrDevPlace(); });
+    }
+    // warm the other screens once the page is idle, so a switch is instant
+    var warm = function () { scenes.forEach(function (s) { [s.mac, s.ip].forEach(function (u) { var p = new Image(); p.src = u; }); }); };
+    if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 1500);
   }
 
   document.addEventListener("keydown", function (e) {
@@ -1833,7 +1920,7 @@
     if (window.__btbrFR) return Promise.resolve();
     if (!frLoading) frLoading = new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = "/i18n/fr.js?v=3";
+      s.src = "/i18n/fr.js?v=4";
       s.onload = res;
       s.onerror = function () { frLoading = null; rej(); };
       document.head.appendChild(s);
@@ -1915,6 +2002,7 @@
     i18nTitle(dict);
     reflect();
     applyCurLang(touched);
+    if (window.__btbrDevPlace) window.__btbrDevPlace();
     if (fade && !reduceMotion) touched.forEach(function (el) {
       // leave hidden words hidden (e.g. the home page's hover-only "soon")
       if (!el || getComputedStyle(el).opacity === "0") return;

@@ -2621,6 +2621,90 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   .spread-frame .sp-two .sp-text { padding-top: 0; align-self: end; }
 }
 
+/* ---- the device switcher (Cabin, 2026-12-22): a small Mac / Both / iPhone
+   segmented control above one mockup stage, and the screens underneath.
+   Idea and geometry from the folio Lab's combo clip; app.js (wireDevices)
+   moves the thumb, sets data-view, swaps the screens and opens the lightbox. */
+.sp-devs {
+  --e: cubic-bezier(.32, .72, 0, 1);
+  position: relative; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: 22px 0 18px;
+  background: linear-gradient(#ececec 0%, #e6e6e6 62%, #dedede 100%);
+}
+.sp-seg {
+  position: relative; display: inline-flex; padding: 2px; border-radius: 999px;
+  background: rgba(0,0,0,.06);
+}
+.sp-seg-thumb {
+  position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04);
+}
+.sp-seg.is-ready .sp-seg-thumb { transition: transform .3s var(--e), width .3s var(--e); }
+.sp-seg button {
+  position: relative; z-index: 1; min-width: 64px; height: 28px; padding: 0 12px;
+  border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #777;
+  transition: color .2s ease; -webkit-tap-highlight-color: transparent;
+}
+.sp-seg button[aria-pressed="true"], .sp-seg button:hover { color: #111; }
+.sp-seg button:focus-visible { outline: 2px solid #111; outline-offset: 1px; }
+/* the stage keeps one size whatever the view, so a switch never moves the page */
+.sp-stage { position: relative; width: 90%; aspect-ratio: 1 / .5525; }
+.sp-stage .sp-dev {
+  position: absolute; bottom: 0;
+  transition: left .5s var(--e), width .5s var(--e), opacity .35s ease, transform .5s var(--e);
+}
+.sp-stage .sp-mac { left: 4%; width: 84%; }
+.sp-stage .sp-ip { left: 77%; width: 19%; z-index: 2; }
+.sp-stage .sp-dev:hover { transform: translateY(-3px); }
+/* Mac only: the MacBook slides to the centre, the iPhone steps away */
+[data-view="mac"] .sp-stage .sp-mac { left: 8%; }
+[data-view="mac"] .sp-stage .sp-ip { opacity: 0; transform: translateX(24%); pointer-events: none; }
+/* iPhone only: the phone grows to the stage height, the MacBook fades back */
+[data-view="iphone"] .sp-stage .sp-mac { opacity: 0; transform: scale(.94); pointer-events: none; }
+[data-view="iphone"] .sp-stage .sp-ip { left: 36.3%; width: 27.4%; }
+/* iPhone 16 bezel: screen 1179×2556 in a 1359×2736 frame, clipped to its own corners */
+.sp-ips {
+  position: absolute; left: 6.47%; top: 3.21%; width: 87.06%; height: 93.58%; overflow: hidden; background: #000;
+  -webkit-mask: url("/assets/mask-iphone16-screen.png") 0 0 / 100% 100% no-repeat;
+          mask: url("/assets/mask-iphone16-screen.png") 0 0 / 100% 100% no-repeat;
+}
+.sp-ips img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sp-devs .sp-win img, .sp-ips img { transition: opacity .2s ease; }
+.sp-devs img.is-swapping { opacity: 0; }
+/* the screens: plain words, the current one underlined */
+.sp-scenes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; padding: 0 16px; }
+.sp-scenes button {
+  padding: 4px 0; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer;
+  font: 300 13px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .02em; color: #8a8a8a;
+  transition: color .2s ease, border-color .2s ease; -webkit-tap-highlight-color: transparent;
+}
+.sp-scenes button:hover { color: #111; }
+.sp-scenes button[aria-pressed="true"] { color: #111; border-bottom-color: currentColor; }
+.sp-scenes button:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+@media (max-width: 600px) {
+  /* a taller stage on phones, so the iPhone on its own isn't tiny */
+  .sp-devs { gap: 14px; padding: 16px 0 14px; }
+  .sp-stage { width: 94%; aspect-ratio: 4 / 3; }
+  .sp-stage .sp-mac { left: 1%; width: 80%; }
+  .sp-stage .sp-ip { left: 73%; width: 25%; }
+  [data-view="mac"] .sp-stage .sp-mac { left: 3%; width: 94%; }
+  [data-view="iphone"] .sp-stage .sp-ip { left: 31.4%; width: 37.2%; }
+  .sp-seg button { min-width: 58px; padding: 0 10px; }
+  .sp-scenes { gap: 2px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-seg.is-ready .sp-seg-thumb, .sp-stage .sp-dev, .sp-devs .sp-win img, .sp-ips img { transition: none; }
+  .sp-stage .sp-dev:hover { transform: none; }
+  [data-view="mac"] .sp-stage .sp-ip, [data-view="iphone"] .sp-stage .sp-mac { transform: none; }
+}
+/* full-screen spreads: the switcher fills the column and the stage fits its height */
+@media (min-width: 901px) and (min-height: 600px) {
+  .spread-frame .sp-devs { height: 100%; box-sizing: border-box; container-type: size; }
+  .spread-frame .sp-stage { width: min(90cqw, calc((100cqh - 150px) / .5525)); }
+}
+
 /* ============ apps menu (/apps/) — one row per app: a light panel with the
    icon, name, one line, size and Download, beside a wide strip of the app
    (2026-12-18) ============ */
