@@ -204,12 +204,12 @@ window.__btbrFR = {
   "Pause": "Pause",
   // app pages as a catalogue spread (2026-12-18)
   "Download for Mac": "Télécharger pour Mac",
-  "1.26.12 · 15.1 MB · macOS 14+": "1.26.12 · 15,1 Mo · macOS 14+",
+  "1.26.12 · 15.2 MB · macOS 14+": "1.26.12 · 15,2 Mo · macOS 14+",
   "Buy us a coffee": "Offrez-nous un café",
   "<b>What?</b> Cabin is a cover-first player for your Bandcamp collection, made for the Mac. Every album you own arrives the same way – a square of artwork – and Cabin keeps it that way. You browse by the covers, play them on a turntable and keep them in lossless, offline. It is free, and the listening stays on your Mac.": "<b>Quoi ?</b> Cabin est un lecteur pour votre collection Bandcamp, pensé pour le Mac, où la pochette passe en premier. Chaque album que vous possédez arrive de la même façon – un carré d’artwork – et Cabin le garde ainsi. Vous parcourez par les pochettes, vous les écoutez sur une platine et vous les gardez en lossless, hors ligne. C’est gratuit, et l’écoute reste sur votre Mac.",
   "<b>Why?</b> You remember a record by its cover. Most players turn a collection into a list of text: titles, durations, columns. Cabin starts from the opposite idea – the artwork is how you find an album, so the artwork should be the interface. Your covers sit in a crate you flip through, a grid you scan at a glance and a stack you lean into, one sleeve at a time.": "<b>Pourquoi ?</b> On se souvient d’un disque par sa pochette. La plupart des lecteurs transforment une collection en liste de texte : titres, durées, colonnes. Cabin part de l’idée inverse – c’est par l’artwork qu’on retrouve un album, alors l’artwork doit être l’interface. Vos pochettes tiennent dans un bac que l’on feuillette, une grille que l’on parcourt d’un coup d’œil et une pile où l’on plonge, une pochette à la fois.",
   "<b>How?</b> Connect your Bandcamp account and Cabin syncs everything you have bought, next to the files you import yourself. Albums download in FLAC, ALAC, WAV or AIFF to the folder you choose. Press play and the sleeve spins on a turntable; slow it down and the pitch bends like a real deck. Lyrics scroll in time, credits sit one tap behind the art and a map shows where your music comes from.": "<b>Comment ?</b> Connectez votre compte Bandcamp et Cabin synchronise tout ce que vous avez acheté, à côté des fichiers que vous importez vous-même. Les albums se téléchargent en FLAC, ALAC, WAV ou AIFF dans le dossier de votre choix. Lancez la lecture et la pochette tourne sur une platine ; ralentissez et la hauteur suit, comme sur une vraie platine. Les paroles défilent en rythme, les crédits sont à un clic derrière l’artwork et une carte montre d’où vient votre musique.",
-  "<b>Version</b> 1.26.12 / macOS 14 Sonoma or later / 15.1 MB / free.": "<b>Version</b> 1.26.12 / macOS 14 Sonoma ou plus récent / 15,1 Mo / gratuit.",
+  "<b>Version</b> 1.26.12 / macOS 14 Sonoma or later / 15.2 MB / free.": "<b>Version</b> 1.26.12 / macOS 14 Sonoma ou plus récent / 15,2 Mo / gratuit.",
   "Cabin on a MacBook: the Crate, a row of album covers with Grand Theft Auto VI in the middle": "Cabin sur un MacBook : le Crate, une rangée de pochettes avec Grand Theft Auto VI au centre",
   "Cabin on a MacBook: the Recap, your year in covers, ready to save as a playlist": "Cabin sur un MacBook : le Recap, votre année en pochettes, prête à être enregistrée en playlist",
   "Cabin on a MacBook: the Stack, with Justice’s Grand Theft Auto VI score playing": "Cabin sur un MacBook : la Pile, avec la bande originale de Grand Theft Auto VI par Justice en lecture",
@@ -236,7 +236,7 @@ window.__btbrFR = {
   "One feed for every source you follow.": "Un seul fil pour toutes les sources que vous suivez.",
   "A cover-first player for your Bandcamp collection.": "Un lecteur pour votre collection Bandcamp, pochettes d’abord.",
   "macOS 26+ · 5.0 MB · Free": "macOS 26+ · 5,0 Mo · Gratuit",
-  "macOS 14+ · 15.1 MB · Free": "macOS 14+ · 15,1 Mo · Gratuit",
+  "macOS 14+ · 15.2 MB · Free": "macOS 14+ · 15,2 Mo · Gratuit",
   "See Reed": "Voir Reed",
   "See Cabin": "Voir Cabin",
 };
