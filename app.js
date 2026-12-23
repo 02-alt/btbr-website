@@ -199,6 +199,7 @@
     wireImages();
     wireReveal();
     wireClips();
+    wireZoom();
     applyLang(false);
     if (window.__btbrInitCuration) window.__btbrInitCuration();
     if (window.__btbrInitHomeSoon) window.__btbrInitHomeSoon();
@@ -262,9 +263,15 @@
           if (card.dataset.view === b.dataset.v) return;
           switchTo(b.dataset.v);
           place();
+          card.dispatchEvent(new CustomEvent("clip:change"));
         });
       });
       place();
+      // for the enlarged view (wireZoom): it sets the view directly, its devices glide there
+      card.__clip = { setView: function (v) {
+        if (card.dataset.view === v) return;
+        card.dataset.view = v; place(); card.dispatchEvent(new CustomEvent("clip:change"));
+      } };
       // the labels change width when the page turns French: keep the thumb under its button
       if (window.ResizeObserver) new ResizeObserver(place).observe(seg);
       addEventListener("resize", place);
@@ -273,6 +280,7 @@
       // the screens (Cabin only: its chips tray)
       var chips = clip.querySelector(".studio-try__chips");
       if (!chips) return;
+      chips.parentNode.addEventListener("click", function (e) { e.stopPropagation(); });   // trying a screen is not a click to enlarge (lab.html)
       var SCREENS = [
         ["stack", "Library", "/assets/work/cabin-mac-stack.webp", "Cabin on a MacBook: the Stack, your covers leaning one behind the other while Justice’s Grand Theft Auto VI score plays",
           "/assets/work/cabin-ios-crate.webp", "Cabin on iPhone: the Crate, your records to flip through"],
@@ -324,7 +332,11 @@
         cur = k;
         [].forEach.call(chips.children, function (c) { c.setAttribute("aria-pressed", String(c.dataset.k === k)); });
         show(SCREENS.filter(function (s) { return s[0] === k; })[0]);
+        card.dispatchEvent(new CustomEvent("clip:change"));
       }
+      card.__clip.screens = SCREENS;
+      card.__clip.key = function () { return cur; };
+      card.__clip.setKey = function (k) { if (k !== cur) setKey(k); };
       SCREENS.forEach(function (s) {
         var c = document.createElement("button"); c.type = "button"; c.className = "studio-chip"; c.dataset.k = s[0]; c.textContent = s[1];
         c.setAttribute("aria-pressed", String(s[0] === cur));
@@ -335,6 +347,363 @@
       var preload = function () { SCREENS.slice(1).forEach(function (s) { [s[2], s[4]].forEach(function (u) { var im = new Image(); im.decoding = "async"; im.src = u; }); }); };
       if (document.readyState === "complete") setTimeout(preload, 600); else addEventListener("load", function () { setTimeout(preload, 600); });
     });
+  }
+
+  // ---- Zoom: folio's click-to-enlarge (case.js "Zoom" + lab.html's Dynamic Island).
+  // Click (or Enter on) the mockup and it grows out of its card to fill the screen,
+  // re-laid out at full size with 2× bezels. Click anywhere, Esc or × sends it back
+  // to its spot; each move starts from where the mockup is on screen. Reduced motion:
+  // a short fade. Portrait phones dive into the Mac's window (or the phone fills the
+  // screen). On top, the lab's island: collapsed it names what's on screen; tapped,
+  // it opens the device switch and the five screens, the same state as the card's.
+  // One overlay for the site, made once; cards are wired on each page (bindPage).
+  var Z = null;
+  function wireZoom() {
+    if (!Element.prototype.animate) return;
+    var cards = document.querySelectorAll(".clip__card[data-views]");
+    if (!Z) { if (!cards.length) return; Z = makeZoom(); }   // made the first time a page has a mockup
+    if (Z.el && !document.contains(Z.ph)) Z.reset();   // navigated away while it was open
+    [].forEach.call(cards, function (c) { Z.wire(c); });
+  }
+  function makeZoom() {
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var EASE = "cubic-bezier(.32, .72, 0, 1)";
+    var zoom = document.createElement("div");
+    zoom.className = "zoom";
+    zoom.setAttribute("role", "dialog");
+    zoom.setAttribute("aria-modal", "true");
+    zoom.innerHTML =
+      '<div class="zoom__scrim"></div>' +
+      '<div class="zoom__layer"></div>' +
+      '<button type="button" class="zoom__close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    document.body.appendChild(zoom);
+    var layer = zoom.querySelector(".zoom__layer");
+    var closeBtn = zoom.querySelector(".zoom__close");
+
+    // 2× bezels: fetched once the page is idle, swapped in when a mockup is enlarged
+    var HI = /bezel-(iphone16|mbp14)\.webp(\?.*)?$/, hiLoads = {};
+    function hiSrc(src) { return HI.test(src) ? src.replace(HI, "bezel-$1@2x.webp") : null; }
+    function load(hi) {
+      if (!hiLoads[hi]) {
+        var img = new Image();
+        img.src = hi;
+        hiLoads[hi] = img.decode ? img.decode() : new Promise(function (ok) { img.onload = ok; });
+      }
+      return hiLoads[hi];
+    }
+    function frames(root, fn) {
+      [].forEach.call(root.querySelectorAll(".device__frame"), function (f) {
+        var hi = hiSrc(f.getAttribute("src"));
+        if (hi) fn(f, hi);
+      });
+    }
+    function idleLoad() { setTimeout(function () { frames(document, function (f, hi) { load(hi); }); }, 1500); }
+    if (document.readyState === "complete") idleLoad(); else addEventListener("load", idleLoad);
+    function sharpen(el) {
+      frames(el, function (f, hi) { load(hi).then(function () { f.src = hi; }, function () {}); });
+    }
+
+    var el = null, card = null, ph = null, anim = null, fit = null, focus = null, mode = null, maxW = 0,
+        saved = "", lastFocus = null, isOpen = false;
+
+    function target(c) { return c.querySelector(".clip__stage") || c.querySelector(".device"); }
+
+    // Where folio's stage (1 : .5525, the devices at its percentages) sits inside a stage
+    // rect on the page. On a full-screen spread the card's stage is taller than folio's
+    // (styles.css): Both / Mac are folio's box fitted and centred, and in the iPhone view
+    // the phone is as tall as the stage, so the box is the one that phone belongs to.
+    function boxIn(r, view) {
+      if (view === "iphone") {
+        var pw = Math.min(r.width, r.height * 680 / 1369), W = pw / 0.274;
+        return { left: r.left + (r.width - pw) / 2 - 0.363 * W, top: r.top + r.height - 0.5525 * W, width: W, height: 0.5525 * W };
+      }
+      var cw = Math.min(r.width, r.height / 0.5525);
+      return { left: r.left + (r.width - cw) / 2, top: r.top + (r.height - 0.5525 * cw) / 2, width: cw, height: 0.5525 * cw };
+    }
+
+    // What the zoom settles on. A landscape MacBook can't grow on a portrait phone, so
+    // there it dives into the screen instead: the bezel fades and the app window fills
+    // the width (or, for Mac + iPhone in iPhone view, the phone fills the screen).
+    function modeFor(c) {
+      var view = c.dataset.view, portrait = innerWidth < 700 && innerHeight > innerWidth;
+      var root = el && card === c ? el : c;   // while enlarged, the devices are in the overlay
+      if (!portrait || !root.querySelector(".device--mac")) return { view: view, dive: false, focus: null };
+      if (view === "iphone") return { view: view, dive: false, focus: ".device--iphone" };
+      return { view: view === "both" ? "mac" : view, dive: true, focus: root.querySelector(".device__win") ? ".device__win" : ".device__screen" };
+    }
+    function setState(m) {
+      if (m.view) layer.dataset.view = m.view; else delete layer.dataset.view;
+      layer.classList.toggle("is-dive", m.dive);
+    }
+    // The rect to fit, in units of the mockup's width, measured in its zoomed state
+    function measure(r) {
+      if (!mode.focus) return { x: 0, y: 0, w: 1, h: r.height / r.width };
+      layer.classList.add("is-measuring");     // no transitions: read the end state now
+      var was = { view: layer.dataset.view, dive: layer.classList.contains("is-dive") };
+      setState(mode);
+      var f = el.querySelector(mode.focus).getBoundingClientRect();
+      setState(was);
+      void el.offsetWidth;
+      layer.classList.remove("is-measuring");
+      return { x: (f.left - r.left) / r.width, y: (f.top - r.top) / r.width, w: f.width / r.width, h: f.height / r.width };
+    }
+    // Size the mockup so its focus rect is as large as the viewport allows, centred
+    function fitTo(f) {
+      var narrow = innerWidth < 600, mx = narrow ? 20 : 56, my = narrow ? 24 : 56;
+      var w = Math.min((innerWidth - mx * 2) / f.w, (innerHeight - my * 2) / f.h, maxW);
+      return { left: innerWidth / 2 - (f.x + f.w / 2) * w, top: innerHeight / 2 - (f.y + f.h / 2) * w, w: w };
+    }
+    function lay() {
+      el.style.left = fit.left + "px";
+      el.style.top = fit.top + "px";
+      el.style.width = fit.w + "px";
+    }
+    // transform that makes the full-size mockup look like it sits at rect r
+    function at(r) {
+      return "translate(" + (r.left - fit.left) + "px," + (r.top - fit.top) + "px) scale(" + r.width / fit.w + ")";
+    }
+    // Start from wherever the mockup is on screen right now (mid-flight included)
+    function run(to, dur) {
+      var from = "none";
+      if (anim) { from = getComputedStyle(el).transform; anim.cancel(); }
+      anim = el.animate([{ transform: from }, { transform: to }], { duration: dur, easing: EASE, fill: "forwards" });
+      return anim;
+    }
+
+    function open(c) {
+      if (isOpen) return;
+      if (el && card !== c) return;            // another mockup is still flying home
+      isOpen = true;
+      if (!el) {
+        card = c; el = target(c);
+        lastFocus = document.activeElement;
+        var sr = el.getBoundingClientRect(), r = boxIn(sr, c.dataset.view);
+        ph = document.createElement("div");
+        ph.className = el.className + " zoom-ph";
+        ph.style.aspectRatio = sr.width + " / " + sr.height;
+        ph.setAttribute("aria-hidden", "true");
+        saved = el.getAttribute("style") || "";
+        mode = modeFor(c);
+        setState({ view: c.dataset.view, dive: false });
+        sharpen(el);
+        el.parentNode.insertBefore(ph, el);
+        layer.appendChild(el);
+        el.style.position = "absolute";
+        el.style.margin = "0";
+        el.style.maxWidth = "none";
+        el.style.transformOrigin = "0 0";
+        zoom.classList.add("is-on");
+        fit = { left: r.left, top: r.top, w: r.width };
+        lay();                                 // same size as on the page, to measure
+        maxW = r.width * (mode.focus ? 6 : 3);  // a focused part (window, phone) starts smaller
+        focus = measure(r);
+        fit = fitTo(focus);
+        lay();
+        document.documentElement.classList.add("zoom-lock");
+        if (reduce) {
+          anim = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease" });
+        } else {
+          anim = el.animate([{ transform: at(r) }, { transform: "none" }], { duration: 500, easing: EASE, fill: "forwards" });
+        }
+        island.show(c);
+      } else {
+        run("none", 400);                      // caught on its way back: turn around
+      }
+      anim.onfinish = null;
+      requestAnimationFrame(function () { zoom.classList.add("is-open"); setState(mode); });
+      closeBtn.focus({ preventScroll: true });
+    }
+
+    function close() {
+      if (!isOpen) return;
+      isOpen = false;
+      zoom.classList.remove("is-open");
+      island.fold();
+      setState({ view: card.dataset.view, dive: false });
+      var a;
+      if (reduce) {
+        if (anim) anim.cancel();
+        a = anim = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease", fill: "forwards" });
+      } else {
+        a = run(at(boxIn(ph.getBoundingClientRect(), card.dataset.view)), 400);
+      }
+      a.onfinish = function () { home(a); };
+    }
+    function home(a) {
+      ph.parentNode.insertBefore(el, ph);
+      ph.remove();
+      el.setAttribute("style", saved);
+      if (!saved) el.removeAttribute("style");
+      if (a) a.cancel();
+      zoom.classList.remove("is-on");
+      document.documentElement.classList.remove("zoom-lock");
+      var f = lastFocus;
+      el = card = ph = anim = mode = null;
+      if (f && f.focus && document.contains(f)) f.focus({ preventScroll: true });
+    }
+    // the card's view changed while enlarged: the devices glide (CSS), and a portrait
+    // phone re-fits to what it now focuses on, from where the mockup is
+    function onChange() {
+      if (!isOpen || !el) return;
+      var m = modeFor(card);
+      if (m.focus === mode.focus && m.dive === mode.dive) { mode = m; setState(mode); return; }
+      var before = el.getBoundingClientRect();
+      mode = m;
+      focus = measure(before);
+      fit = fitTo(focus);
+      setState(mode);
+      lay();
+      if (reduce) return;
+      if (anim) anim.cancel();
+      anim = el.animate([{ transform: at(before) }, { transform: "none" }], { duration: 500, easing: EASE, fill: "forwards" });
+    }
+
+    function wire(c) {
+      if (c.__zoom) return;
+      c.__zoom = true;
+      var t = target(c);
+      if (!t) return;
+      t.setAttribute("role", "button");
+      t.setAttribute("tabindex", "0");
+      t.setAttribute("aria-label", "Enlarge");
+      c.classList.add("is-zoomable");
+      c.addEventListener("click", function (e) {
+        if (e.target.closest(".seg, .clip__btn")) return;
+        open(c);
+      });
+      t.addEventListener("keydown", function (e) {
+        if (isOpen || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        open(c);
+      });
+      c.addEventListener("clip:change", function () { if (card === c) { onChange(); island.sync(); } });
+    }
+
+    zoom.addEventListener("click", function (e) { e.stopPropagation(); if (e.target.closest(".zoom__ui")) return; close(); });
+    zoom.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });   // keep the page still
+    document.addEventListener("keydown", function (e) {
+      if (!isOpen) return;
+      var inUi = document.activeElement && document.activeElement.closest && document.activeElement.closest(".zoom__ui");
+      if (e.key === "Escape" || ((e.key === "Enter" || e.key === " ") && document.activeElement !== closeBtn && !inUi)) { e.preventDefault(); close(); }
+      else if (e.key === "Tab") {   // focus stays in the overlay: the close button, plus the island's controls
+        e.preventDefault();
+        var stops = [closeBtn].concat([].filter.call(zoom.querySelectorAll(".zoom__ui button"), function (b) { return b.offsetParent && !b.closest("[inert]"); }));
+        var i = stops.indexOf(document.activeElement);
+        stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+      }
+    });
+    addEventListener("resize", function () {
+      if (!el || !isOpen) return;
+      fit = fitTo(focus);
+      lay();
+    });
+
+    // ---- the island (lab.html), for a card with screens: tools = the views, states = the screens
+    var island = (function () {
+      var DEV = { both: "Mac & iPhone", mac: "Mac", iphone: "iPhone" };
+      var LBL = { both: "Both", mac: "Mac", iphone: "iPhone" };
+      var ui = document.createElement("div");
+      ui.className = "zoom__ui island";
+      ui.innerHTML =
+        '<div class="island__shape">' +
+          '<button type="button" class="island__pill" aria-expanded="false" aria-controls="islandBody"><span class="island__dot"></span><span class="island__txt"></span>' +
+            '<svg class="island__chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>' +
+          '<div class="island__body" id="islandBody" inert>' +
+            '<div class="island__tools" role="group"></div>' +
+            '<div class="island__opts" role="group"></div>' +
+          '</div>' +
+        '</div>';
+      zoom.appendChild(ui);
+      var shape = ui.querySelector(".island__shape"), pill = ui.querySelector(".island__pill"), body = ui.querySelector(".island__body");
+      var dot = ui.querySelector(".island__dot"), txt = ui.querySelector(".island__txt");
+      var tools = ui.querySelector(".island__tools"), opts = ui.querySelector(".island__opts");
+      var c = null, api = null, isUp = false;
+      // a thumbnail is the screen as the device in view shows it (cover-cropped)
+      function shotOf(s) { return c.dataset.view === "iphone" ? s[4] : s[2]; }
+      function paint(t, s) {
+        t.style.backgroundImage = "url(" + shotOf(s) + ")";
+        t.style.backgroundSize = "cover";
+        t.style.backgroundPosition = c.dataset.view === "iphone" ? "50% 30%" : "50% 50%";
+      }
+      function cur() { var k = api.key(); return api.screens.filter(function (s) { return s[0] === k; })[0]; }
+      function render() {
+        tools.setAttribute("aria-label", tr("Show")); opts.setAttribute("aria-label", tr("Screens"));
+        tools.innerHTML = ""; opts.innerHTML = "";
+        c.dataset.views.split(",").forEach(function (v) {
+          var b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = tr(LBL[v]);
+          b.addEventListener("click", function () { api.setView(v); });
+          tools.appendChild(b);
+        });
+        api.screens.forEach(function (s) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "island__opt"; b.dataset.k = s[0];
+          b.innerHTML = '<span class="island__thumb"></span><span></span>';
+          b.lastChild.textContent = tr(s[1]);
+          b.addEventListener("click", function () { api.setKey(s[0]); });
+          opts.appendChild(b);
+        });
+        sync();
+      }
+      function sync() {
+        if (!c) return;
+        var s = cur();
+        txt.innerHTML = "<b></b> <span class='muted'></span>";
+        txt.firstChild.textContent = tr(s[1]);
+        txt.lastChild.textContent = tr(DEV[c.dataset.view]);
+        paint(dot, s);
+        [].forEach.call(tools.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === c.dataset.view)); });
+        [].forEach.call(opts.children, function (b) {
+          b.setAttribute("aria-pressed", String(b.dataset.k === s[0]));
+          paint(b.firstChild, api.screens.filter(function (x) { return x[0] === b.dataset.k; })[0]);
+        });
+        if (!isUp) size(false);
+      }
+      function size(up) {
+        if (up) { shape.style.setProperty("--w", body.offsetWidth + "px"); shape.style.setProperty("--h", body.offsetHeight + "px"); }
+        else { shape.style.setProperty("--w", Math.ceil(pill.offsetWidth) + "px"); shape.style.setProperty("--h", "44px"); }
+      }
+      var byKey = false;
+      function setOpen(v) {
+        isUp = v; ui.classList.toggle("is-open", v); pill.setAttribute("aria-expanded", String(v));
+        if (v) body.removeAttribute("inert"); else body.setAttribute("inert", "");
+        requestAnimationFrame(function () { size(v); if (!byKey) return; if (v) { var on = opts.querySelector('[aria-pressed="true"]') || tools.querySelector('[aria-pressed="true"]'); on && on.focus({ preventScroll: true }); } else pill.focus({ preventScroll: true }); });
+      }
+      pill.addEventListener("click", function (e) { byKey = e.detail === 0; setOpen(true); });   // focus moves in only when opened from the keyboard
+      // a tap outside the island, or Esc, folds it before it closes the full screen
+      ui.addEventListener("click", function (e) { e.stopPropagation(); });
+      zoom.addEventListener("click", function (e) { if (isUp && !e.target.closest(".island")) { e.stopImmediatePropagation(); setOpen(false); } }, true);
+      document.addEventListener("keydown", function (e) { if (isUp && e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); byKey = true; setOpen(false); } }, true);
+      return {
+        show: function (card) {
+          api = card.__clip;
+          if (!api || !api.screens) { c = null; ui.classList.remove("is-ready"); return; }
+          c = card; render(); ui.classList.add("is-ready");
+        },
+        fold: function () { if (isUp) setOpen(false); ui.classList.remove("is-ready"); },
+        sync: sync
+      };
+    })();
+
+    function texts() {
+      zoom.setAttribute("aria-label", tr("Enlarged view"));
+      closeBtn.setAttribute("aria-label", tr("Close"));
+    }
+    texts();
+    var _show = island.show;
+    island.show = function (c) { texts(); _show(c); };
+    return {
+      wire: wire,
+      get el() { return el; },
+      get ph() { return ph; },
+      reset: function () {
+        if (!el) return;
+        isOpen = false; if (anim) anim.cancel();
+        zoom.classList.remove("is-open"); island.fold();
+        el.removeAttribute("style"); el = card = ph = anim = mode = null;
+        layer.innerHTML = "";
+        zoom.classList.remove("is-on");
+        document.documentElement.classList.remove("zoom-lock");
+      }
+    };
   }
 
   // ---- subtle scroll reveal: screenshots + the FAQ block fade/rise into view.
@@ -1969,7 +2338,7 @@
     if (window.__btbrFR) return Promise.resolve();
     if (!frLoading) frLoading = new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = "/i18n/fr.js?v=6";
+      s.src = "/i18n/fr.js?v=7";
       s.onload = res;
       s.onerror = function () { frLoading = null; rej(); };
       document.head.appendChild(s);

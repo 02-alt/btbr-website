@@ -2613,7 +2613,8 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   font-style: normal;
   font-display: swap;
 }
-.sp-clip {
+.sp-clip, .zoom {
+  --bg: #fff;
   --sans: "Inter", "Inter Placeholder", -apple-system, system-ui, sans-serif;
   --ease-out: cubic-bezier(.32, .72, 0, 1);
   --s-2: 16px; --s-4: 32px; --s-5: 40px;
@@ -2729,6 +2730,96 @@ body:has(.about-bare) { background: #fff; padding: 0; }
 .studio-chip:active { transform: scale(.96); }
 .studio-chip:focus-visible { outline: 2px solid var(--case-blue); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .clip__shot, .studio-chip { transition: none; } }
+
+/* Zoom: the mockup grows out of its card to fill the screen (folio case.css, app.js wireZoom) */
+.clip__card.is-zoomable { cursor: zoom-in; }
+.clip__card.is-zoomable .seg, .clip__card.is-zoomable .clip__btn { cursor: default; }
+.clip__card .device:focus-visible, .clip__card .clip__stage:focus-visible {
+  outline: 2px solid var(--case-blue); outline-offset: 6px; border-radius: 12px;
+}
+.zoom-lock, .zoom-lock body { overflow: hidden; }
+.zoom { position: fixed; inset: 0; z-index: 1000; display: none; cursor: zoom-out; touch-action: none; }
+.zoom.is-on { display: block; }
+.zoom.is-on:not(.is-open) { pointer-events: none; }   /* on its way back: clicks reach the page, so the card can catch it */
+.zoom__scrim {
+  position: absolute; inset: 0;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+          backdrop-filter: blur(24px) saturate(140%);
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.zoom__layer { position: absolute; inset: 0; }
+.zoom__layer .clip__stage .device {   /* inside the zoom the view is set directly, let it glide */
+  transition: left .5s var(--ease-out), width .5s var(--ease-out), opacity .35s ease, transform .5s var(--ease-out);
+}
+/* Portrait phones dive into the Mac's screen: bezel and desktop fade, the window lifts */
+.zoom__layer.is-dive .device--mac .device__frame,
+.zoom__layer.is-dive .device--mac .device__screen::before { opacity: 0; }
+.zoom__layer.is-dive .device--mac .device__screen { overflow: visible; }
+.zoom__layer.is-dive .device__win { transform: translate(-50%, -50%) scale(1.36); }
+.zoom__layer.is-measuring, .zoom__layer.is-measuring *,
+.zoom__layer.is-measuring *::before { transition: none !important; }
+.zoom.is-open .zoom__scrim { opacity: 1; }
+.zoom__close {
+  position: absolute; top: 16px; right: 16px; z-index: 1;
+  width: 36px; height: 36px;
+  border: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--seg-bg, rgba(0, 0, 0, 0.06));
+  color: var(--case-ink);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .3s ease, background-color .2s ease;
+}
+.zoom.is-open .zoom__close { opacity: 1; }
+.zoom__close:hover { background: rgba(0, 0, 0, 0.1); }
+.zoom__close:focus-visible { outline: 2px solid var(--case-blue); outline-offset: 2px; }
+.zoom__close svg { width: 16px; height: 16px; display: block; }
+@media (prefers-reduced-transparency: reduce) {
+  .zoom__scrim { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* the island: collapsed it names what's on screen; tapped, it grows into the
+   device switch and the screens (lab.html) */
+.island { position: fixed; z-index: 3; top: max(18px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) translateY(-12px) scale(.9);
+  opacity: 0; pointer-events: none; color: #f5f5f7; font-family: var(--sans);
+  transition: opacity .25s ease, transform .5s cubic-bezier(.32,.72,0,1); }
+.zoom.is-open .island.is-ready { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+.island__shape { position: relative; background: #000; border-radius: 22px; overflow: hidden;
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.45);
+  width: var(--w, 220px); height: var(--h, 44px);
+  transition: width .5s cubic-bezier(.32,.72,0,1), height .5s cubic-bezier(.32,.72,0,1), border-radius .5s cubic-bezier(.32,.72,0,1); }
+.island.is-open .island__shape { border-radius: 30px; }   /* 14px padding inside: inner corners 16px, concentric */
+.island__pill { position: absolute; left: 0; top: 0; height: 44px; width: max-content; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 6px;
+  font: inherit; font-size: 14px; font-weight: 500; color: inherit; background: none; border: 0; cursor: pointer; white-space: nowrap;
+  transition: opacity .2s ease; }
+.island__dot { flex: none; width: 32px; height: 32px; border-radius: 50%; background-repeat: no-repeat; box-shadow: 0 0 0 .5px rgba(255,255,255,.2); }
+.island__pill b { font-weight: 600; }
+.island__pill span.muted { color: rgba(255,255,255,.55); }
+.island__chev { width: 12px; height: 12px; margin-left: auto; opacity: .6; transition: transform .4s cubic-bezier(.32,.72,0,1); }
+.island.is-open .island__pill { opacity: 0; pointer-events: none; }
+.island__body { position: absolute; left: 0; top: 0; width: 440px; padding: 14px; opacity: 0; transform: scale(.96); transform-origin: 50% 0;
+  transition: opacity .2s ease, transform .4s cubic-bezier(.32,.72,0,1); }
+.island.is-open .island__body { opacity: 1; transform: none; transition-delay: .12s, .05s; }
+.island__tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.1); }   /* the lab has four tools; Cabin's are its three views */
+.island__tools button { font: inherit; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.7); background: none; border: 0; height: 28px; border-radius: 999px; cursor: pointer; }
+.island__tools button[aria-pressed="true"] { background: rgba(255,255,255,.2); color: #fff; }
+.island__opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; min-height: 80px; }   /* five screens (the lab: four states) */
+.island__opt { font: inherit; color: rgba(255,255,255,.75); background: none; border: 0; padding: 0; cursor: pointer; text-align: center; }
+.island__thumb { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; background-color: #1c1c1e; background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14); transition: box-shadow .2s ease, transform .2s ease; }
+.island__opt span { display: block; font-size: 12px; font-weight: 500; margin: 6px -6px 2px; white-space: nowrap; }   /* "Now Playing" may use the gaps on a phone */
+.island__opt[aria-pressed="true"] { color: #fff; }
+.island__opt[aria-pressed="true"] .island__thumb { box-shadow: 0 0 0 2px #fff; }
+.island__opt:active .island__thumb, .island__tools button:active { transform: scale(.96); }
+.island button:focus-visible { outline: 2px solid #4da3ff; outline-offset: 2px; }
+@media (max-width: 520px) { .island__body { width: calc(100vw - 32px); } }
+/* folio's reduced motion: a short fade for the overlay and the island (the site's
+   global rule would make them instant, hence !important) */
+@media (prefers-reduced-motion: reduce) {
+  .zoom__scrim, .zoom__close { transition-duration: .15s !important; }
+  .island, .island__shape, .island__body, .island__pill { transition: opacity .15s ease !important; }
+}
 
 /* in the spread: the card in spread 1's tile column, as tall as the text beside
    it (the stage centred between the switch and the chips), the text on spread 1's edge */
