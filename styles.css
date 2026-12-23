@@ -2477,17 +2477,6 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   color: #1a1a1a;
 }
 .sp-two { padding-top: 14px; border-top: 1px solid #eee; }
-.sp-name {
-  position: absolute; right: 8px; top: 4px; margin: 0;
-  writing-mode: vertical-rl;
-  font-size: 19px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase;
-}
-.sp-next {
-  position: absolute; right: 10px; bottom: 6px;
-  writing-mode: vertical-rl; font-size: 13px; letter-spacing: .04em; text-transform: uppercase;
-  color: var(--muted); text-decoration: none;
-}
-.sp-next:hover { color: var(--fg); }
 .sp-no { position: absolute; right: 56px; bottom: 2px; font-size: 13px; }
 
 /* the tiles */
@@ -2499,7 +2488,7 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   position: relative; z-index: 2; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 3px;
   box-shadow: 0 1px 1px rgba(0,0,0,.18), 0 10px 14px -6px rgba(0,0,0,.35);
 }
-.spread-frame .sp-grid .sp-t:not(.is-cd):not(.is-board):not(.is-avatar) .sp-o img { border-radius: 2px; }
+.spread-frame .sp-grid .sp-t:not(.is-board):not(.is-avatar) .sp-o img { border-radius: 2px; }
 .sp-t.is-avatar .sp-o img { border-radius: 50%; }
 .sp-t.is-board .sp-o img { object-fit: contain; border-radius: 0; box-shadow: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.28)); }
 /* vinyl: the record slides out to the right of its sleeve */
@@ -2509,15 +2498,6 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   background: radial-gradient(circle closest-side, #ddd 0 6.5%, #c33 7.5% 32%, #111 33% 37%, #1b1b1b 39%, #0c0c0c 65%, #1d1d1d 67%, #0b0b0b 87%, #202020 89%, #0a0a0a 100%);
   box-shadow: 0 10px 14px -6px rgba(0,0,0,.4);
 }
-/* CD: the cover inside a jewel case with its hinge */
-.sp-t.is-cd .sp-o {
-  width: 58.4%; height: 51.7%;
-  background: linear-gradient(90deg, rgba(255,255,255,.55) 0 8.6%, rgba(0,0,0,.12) 8.6% 9.6%, rgba(255,255,255,.28) 9.6%);
-  border: 1px solid rgba(255,255,255,.9);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 10px 14px -6px rgba(0,0,0,.3);
-}
-.sp-t.is-cd .sp-o img { position: absolute; left: 13.5%; top: 5.4%; width: 80%; height: 88%; border-radius: 0; box-shadow: none; }
-.sp-t.is-cd .sp-o::after { content: ""; position: absolute; inset: 0; z-index: 3; background: linear-gradient(120deg, rgba(255,255,255,.45), rgba(255,255,255,0) 40%, rgba(255,255,255,0) 70%, rgba(255,255,255,.18)); }
 
 /* the text */
 .sp-text { padding-top: clamp(40px, 10vw, 176px); font-size: 16px; line-height: 1.32; text-align: justify; hyphens: auto; -webkit-hyphens: auto; max-width: 560px; }
@@ -2574,8 +2554,6 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   .spread { margin: 18px -12px 0; }
   .sp { grid-template-columns: minmax(0, 1fr); padding-right: 0; row-gap: 28px; }
   .sp-text, .sp-two .sp-text { order: -1; padding-top: 0; max-width: none; }
-  .sp-name { position: static; writing-mode: horizontal-tb; order: -2; font-size: 15px; }
-  .sp-next { position: static; writing-mode: horizontal-tb; justify-self: end; }
   .sp-no { display: none; }
   .sp-two .sp-text { order: 1; }
   .sp-two .sp-dl { margin-top: 1.6em; }
@@ -2621,89 +2599,156 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   .spread-frame .sp-two .sp-text { padding-top: 0; align-self: end; }
 }
 
-/* ---- the device switcher (Cabin, 2026-12-22): a small Mac / Both / iPhone
-   segmented control above one mockup stage, and the screens underneath.
-   Idea and geometry from the folio Lab's combo clip; app.js (wireDevices)
-   moves the thumb, sets data-view, swaps the screens and opens the lightbox. */
-.sp-devs {
-  --e: cubic-bezier(.32, .72, 0, 1);
-  position: relative; min-width: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  padding: 22px 0 18px;
-  background: linear-gradient(#ececec 0%, #e6e6e6 62%, #dedede 100%);
+/* ---- Cabin's screens: the folio lab's Mac + iPhone mockup (matthieuc.com/lab,
+   folio case.css + lab.html), copied rule for rule: the combo card with its
+   Both / Mac / iPhone switch (case.js moves the devices with a FLIP), and the
+   Curation Studio's row of chips under it to change the screen (the two shots
+   per device cross-fade once the new one has loaded). Only the scale differs:
+   the card takes spread 1's tile column and the text's height, so the text keeps
+   spread 1's edge. The variables are folio's, scoped to the card. */
+@font-face {
+  font-family: "Inter";
+  src: url("/assets/fonts/Inter-opsz-wght-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
 }
-.sp-seg {
-  position: relative; display: inline-flex; padding: 2px; border-radius: 999px;
-  background: rgba(0,0,0,.06);
+.sp-clip {
+  --sans: "Inter", "Inter Placeholder", -apple-system, system-ui, sans-serif;
+  --ease-out: cubic-bezier(.32, .72, 0, 1);
+  --s-2: 16px; --s-4: 32px; --s-5: 40px;
+  --radius: 16px;
+  --case-ink: #1d1d1f; --case-muted: #6e6e73; --case-blue: #0a6cff;
+  --card-top: #fafafb; --card-bottom: #f2f3f5;
+  --case-hair: rgba(0, 0, 0, 0.08);
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
-.sp-seg-thumb {
-  position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px;
-  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04);
+.clip { margin: 0; }
+.clip__card {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 28px;
+  background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
+  border: 1px solid var(--case-hair);
+  border-radius: var(--radius);
 }
-.sp-seg.is-ready .sp-seg-thumb { transition: transform .3s var(--e), width .3s var(--e); }
-.sp-seg button {
-  position: relative; z-index: 1; min-width: 64px; height: 28px; padding: 0 12px;
-  border: 0; border-radius: 999px; background: none; cursor: pointer;
-  font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #777;
-  transition: color .2s ease; -webkit-tap-highlight-color: transparent;
-}
-.sp-seg button[aria-pressed="true"], .sp-seg button:hover { color: #111; }
-.sp-seg button:focus-visible { outline: 2px solid #111; outline-offset: 1px; }
-/* the stage keeps one size whatever the view, so a switch never moves the page */
-.sp-stage { position: relative; width: 90%; aspect-ratio: 1 / .5525; }
-/* layouts only: app.js morphs between them with FLIP (translate + one uniform scale,
-   a critically damped spring) so both devices stay the same elements all the way */
-.sp-stage .sp-dev { position: absolute; bottom: 0; transform-origin: 0 0; }
-.sp-stage .sp-mac { left: 4%; width: 84%; }
-.sp-stage .sp-ip { left: 77%; width: 19%; z-index: 2; }
-.sp-stage .sp-dev:hover { transform: translateY(-3px); }
-/* Mac only: the MacBook glides to the centre, the iPhone shrinks into the corner and fades */
-[data-view="mac"] .sp-stage .sp-mac { left: 8%; }
-[data-view="mac"] .sp-stage .sp-ip { left: 82%; width: 17.1%; opacity: 0; pointer-events: none; }
-/* iPhone only: the phone grows to the stage height in the centre, the MacBook shrinks
-   (never below .9) towards the centre and fades away */
-[data-view="iphone"] .sp-stage .sp-mac { left: 12.2%; width: 75.6%; opacity: 0; pointer-events: none; }
-[data-view="iphone"] .sp-stage .sp-ip { left: 36.3%; width: 27.4%; }
-/* iPhone 16 bezel: screen 1179×2556 in a 1359×2736 frame, clipped to its own corners */
-.sp-ips {
-  position: absolute; left: 6.47%; top: 3.21%; width: 87.06%; height: 93.58%; overflow: hidden; background: #000;
+.device { position: relative; }
+.device__frame { position: relative; z-index: 1; display: block; width: 100%; height: auto; pointer-events: none; }
+.device__screen { position: absolute; overflow: hidden; background: #000; }
+/* iPhone 16 — screen 1179×2556 in a 1359×2736 frame */
+.device--iphone { width: 280px; max-width: 100%; filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.22)); }
+.device--iphone .device__screen {
+  left: 6.47%; top: 3.21%; width: 87.06%; height: 93.58%;
   -webkit-mask: url("/assets/mask-iphone16-screen.png") 0 0 / 100% 100% no-repeat;
           mask: url("/assets/mask-iphone16-screen.png") 0 0 / 100% 100% no-repeat;
 }
-.sp-ips img { object-fit: cover; }
-/* the screen is a stack: the new picture fades in on top of the old one (app.js) */
-.sp-devs .sp-win img, .sp-ips img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-/* the screens: plain words, the current one underlined */
-.sp-scenes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; padding: 0 16px; }
-.sp-scenes button {
-  padding: 4px 0; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer;
-  font: 300 13px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .02em; color: #8a8a8a;
-  transition: color .2s ease, border-color .2s ease; -webkit-tap-highlight-color: transparent;
+/* MacBook Pro 14" — screen 3024×1964 in a 3860×2540 frame; the window sits on the wallpaper */
+.device--mac { width: 100%; }
+.device--mac .device__screen {
+  left: 10.77%; top: 11.25%; width: 78.46%; height: 77.5%;
+  background: none;
 }
-.sp-scenes button:hover { color: #111; }
-.sp-scenes button[aria-pressed="true"] { color: #111; border-bottom-color: currentColor; }
-.sp-scenes button:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
-@media (max-width: 600px) {
-  /* a taller stage on phones, so the iPhone on its own isn't tiny */
-  .sp-devs { gap: 14px; padding: 16px 0 14px; }
-  .sp-stage { width: 94%; aspect-ratio: 4 / 3; }
-  .sp-stage .sp-mac { left: 1%; width: 80%; }
-  .sp-stage .sp-ip { left: 73%; width: 25%; }
-  [data-view="mac"] .sp-stage .sp-mac { left: 3%; width: 94%; }
-  [data-view="mac"] .sp-stage .sp-ip { left: 78%; width: 22.5%; }
-  [data-view="iphone"] .sp-stage .sp-mac { left: 14%; width: 72%; }
-  [data-view="iphone"] .sp-stage .sp-ip { left: 31.4%; width: 37.2%; }
-  .sp-seg button { min-width: 58px; padding: 0 10px; }
-  .sp-scenes { gap: 2px 16px; }
+.device--mac .device__screen::before {
+  content: ""; position: absolute; inset: 0;
+  background: #0b0d10 url("/assets/mac-wallpaper.webp") center / cover no-repeat;
+  transition: opacity .35s ease;
 }
+.device__win {
+  position: absolute; left: 50%; top: 51.5%;
+  height: 92%; aspect-ratio: var(--ar);
+  max-width: 94%;
+  transform: translate(-50%, -50%);
+  transition: transform .5s var(--ease-out);
+  border-radius: 1.2% / 1.4%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+/* Mac + iPhone together; the stage keeps one height whatever the view */
+.clip__card--combo { display: block; padding: 64px var(--s-5) var(--s-4); }
+.clip__stage { position: relative; aspect-ratio: 1 / .5525; }
+.clip__stage .device {
+  position: absolute; bottom: 0;
+  transition: opacity .35s ease, transform .5s var(--ease-out);
+}
+.clip__stage .device--mac { left: 4%; width: 84%; }
+.clip__stage .device--iphone { left: 77%; width: 19%; max-width: none; z-index: 2; }
+[data-view="mac"] .clip__stage .device--mac { left: 8%; }
+[data-view="mac"] .clip__stage .device--iphone { opacity: 0; transform: translateX(24%); pointer-events: none; }
+[data-view="iphone"] .clip__stage .device--mac { opacity: 0; transform: scale(.94); pointer-events: none; }
+[data-view="iphone"] .clip__stage .device--iphone { left: 36.3%; width: 27.4%; }
+/* Segmented control (Both / Mac / iPhone), top-centre of the card */
+.seg {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 3;
+  display: inline-flex; padding: 2px; gap: 0;
+  border-radius: 999px;
+  background: var(--seg-bg, rgba(0, 0, 0, 0.06));
+}
+.seg__thumb {
+  position: absolute; top: 2px; bottom: 2px; left: 0; width: 0;
+  border-radius: 999px;
+  background: var(--seg-thumb, #fff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transition: transform .3s var(--ease-out), width .3s var(--ease-out);
+}
+.seg__btn {
+  position: relative; z-index: 1;
+  min-width: 64px; height: 28px; padding: 0 12px;
+  border: 0; border-radius: 999px; background: none;
+  font: 500 13px/1 var(--sans); color: var(--case-muted);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color .2s ease;
+}
+.seg__btn[aria-pressed="true"] { color: var(--case-ink); }
+.seg__btn:hover { color: var(--case-ink); }
+.seg__btn:focus-visible { outline: 2px solid var(--case-blue); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) {
-  .sp-seg.is-ready .sp-seg-thumb, .sp-stage .sp-dev { transition: none; }
-  .sp-stage .sp-dev:hover { transform: none; }
+  .clip__stage .device, .device__win, .seg__thumb,
+  .device--mac .device__frame, .device--mac .device__screen::before { transition: none; }
 }
-/* full-screen spreads: the switcher fills the column and the stage fits its height */
+/* the screens: the Studio's two shots per screen and its chips (lab.html) */
+.sp-clip .clip__card { padding-bottom: 16px; }   /* 16px from the edge, like the switch at the top */
+.clip__shot { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .3s var(--ease-out); }
+.clip__shot.is-on { opacity: 1; z-index: 1; }
+/* the old shot stays whole under the new one while it fades in (the Studio fades both,
+   which is invisible on its white screen but dims Cabin's dark ones mid-fade) */
+.clip__shot.is-under { opacity: 1; }
+.clip__shot.no-fade { transition: none; }
+.device--iphone .clip__shot { object-fit: cover; }
+.device__win .clip__shot { object-fit: contain; }
+.studio-try { display: flex; justify-content: center; margin-top: 28px; min-height: 32px; }
+.studio-try__chips { display: inline-flex; padding: 2px; gap: 0; border-radius: 999px; background: var(--seg-bg, rgba(0,0,0,.06)); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.studio-try__chips::-webkit-scrollbar { display: none; }
+.studio-chip { position: relative; flex: none; min-width: 64px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none;
+  font: 500 13px/1 var(--sans); color: var(--case-muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color .2s ease, background-color .2s ease, box-shadow .2s ease; }
+.studio-chip::before { content: ""; position: absolute; inset: -8px 0; }   /* 44pt hit area on a 28pt control */
+.studio-chip:hover { color: var(--case-ink); }
+.studio-chip[aria-pressed="true"] { color: var(--case-ink); background: var(--seg-thumb, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
+.studio-chip:active { transform: scale(.96); }
+.studio-chip:focus-visible { outline: 2px solid var(--case-blue); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .clip__shot, .studio-chip { transition: none; } }
+
+/* in the spread: the card in spread 1's tile column, as tall as the text beside
+   it (the stage centred between the switch and the chips), the text on spread 1's edge */
+.sp-two:has(.sp-clip) { align-items: stretch; }
+.sp-two:has(.sp-clip) .sp-text { padding-top: 0; align-self: center; }
+.sp-two:has(.sp-clip) .sp-text > :last-child { margin-bottom: 0; }
+.sp-clip { display: flex; min-width: 0; }
+.sp-clip .clip__card { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.sp-clip .clip__stage { margin: auto 0; }
+@media (max-width: 900px) {
+  .sp-two:has(.sp-clip) .sp-text { align-self: auto; }
+}
+@media (max-width: 560px) {
+  .sp-clip .clip__card--combo { padding: 60px var(--s-2) var(--s-2); }
+  .sp-clip .seg__btn { min-width: 56px; padding: 0 10px; }
+  .sp-clip .studio-chip { min-width: 0; padding: 0 6px; }   /* five chips, not the Studio's three: all in view down to a 375pt phone */
+}
 @media (min-width: 901px) and (min-height: 600px) {
-  .spread-frame .sp-devs { height: 100%; box-sizing: border-box; container-type: size; }
-  .spread-frame .sp-stage { width: min(90cqw, calc((100cqh - 150px) / .5525)); }
+  .spread-frame { --lw: min(calc((100dvh - 108px - 24px - 6 * clamp(5px, .6vw, 11px)) * 5 / 7 + 4 * clamp(5px, .6vw, 11px)), 56vw); }
+  .spread-frame .sp-two:has(.sp-clip) { grid-template-columns: var(--lw) minmax(0, 1fr); align-content: center; }
 }
 
 /* ============ apps menu (/apps/) — one row per app: a light panel with the

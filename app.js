@@ -197,12 +197,144 @@
     }
     wireFaq();
     wireImages();
-    wireDevices();
     wireReveal();
+    wireClips();
     applyLang(false);
     if (window.__btbrInitCuration) window.__btbrInitCuration();
     if (window.__btbrInitHomeSoon) window.__btbrInitHomeSoon();
     if (window.__btbrInitStudioLink) window.__btbrInitStudioLink();
+  }
+
+  // ---- Cabin's screens: the folio lab's Mac + iPhone mockup (matthieuc.com/lab).
+  // The view switch is folio case.js's, line for line: a segmented control built
+  // from data-views, and the devices moved to their new left/width with a FLIP
+  // measured from wherever they are, so a quick second click simply turns around.
+  // The chips are the lab's Curation Studio: one per screen, and each device keeps
+  // two shots, the new one cross-fading in once it has loaded (never a blank frame).
+  function wireClips() {
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var LABELS = { both: "Both", mac: "Mac", iphone: "iPhone", device: "MacBook", window: "Window" };
+    document.querySelectorAll(".clip").forEach(function (clip) {
+      var card = clip.querySelector(".clip__card[data-views]");
+      if (!card || card.__seg) return;
+      card.__seg = true;
+      var views = card.dataset.views.split(",");
+      card.dataset.view = views[0];
+      var seg = document.createElement("div");
+      seg.className = "seg";
+      seg.setAttribute("role", "group");
+      seg.setAttribute("aria-label", "Show");
+      seg.innerHTML = '<span class="seg__thumb" aria-hidden="true"></span>' + views.map(function (v) {
+        return '<button type="button" class="seg__btn" data-v="' + v + '">' + LABELS[v] + "</button>";
+      }).join("");
+      card.appendChild(seg);
+      var thumb = seg.querySelector(".seg__thumb");
+      var btns = [].slice.call(seg.querySelectorAll(".seg__btn"));
+      function place() {
+        var on = btns.filter(function (b) { return b.dataset.v === card.dataset.view; })[0];
+        btns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === on)); });
+        thumb.style.width = on.offsetWidth + "px";
+        thumb.style.transform = "translateX(" + on.offsetLeft + "px)";
+      }
+      var stage = card.querySelector(".clip__stage");
+      var devs = stage ? [].slice.call(stage.querySelectorAll(".device")) : [];
+      var EASE = "cubic-bezier(.32, .72, 0, 1)";
+      function switchTo(v) {
+        var before = devs.map(function (d) { return d.getBoundingClientRect(); });
+        devs.forEach(function (d) { if (d._flip) { d._flip.cancel(); d._flip = null; } });
+        card.dataset.view = v;
+        if (reduce || !Element.prototype.animate) return;
+        devs.forEach(function (d, i) {
+          var a = before[i], b = d.getBoundingClientRect();
+          if (!a.width || !b.width) return;
+          var dx = (a.left + a.width / 2) - (b.left + b.width / 2);
+          var dy = (a.top + a.height / 2) - (b.top + b.height / 2);
+          var k = a.width / b.width;
+          if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(k - 1) < .001) return;
+          d._flip = d.animate(
+            [{ transform: "translate(" + dx + "px," + dy + "px) scale(" + k + ")" }, { transform: "none" }],
+            { duration: 500, easing: EASE, composite: "add" });   /* added on top of the view's own fade/slide */
+          d._flip.onfinish = function () { d._flip = null; };
+        });
+      }
+      btns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (card.dataset.view === b.dataset.v) return;
+          switchTo(b.dataset.v);
+          place();
+        });
+      });
+      place();
+      // the labels change width when the page turns French: keep the thumb under its button
+      if (window.ResizeObserver) new ResizeObserver(place).observe(seg);
+      addEventListener("resize", place);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+
+      // the screens (Cabin only: its chips tray)
+      var chips = clip.querySelector(".studio-try__chips");
+      if (!chips) return;
+      var SCREENS = [
+        ["stack", "Library", "/assets/work/cabin-mac-stack.webp", "Cabin on a MacBook: the Stack, your covers leaning one behind the other while Justice’s Grand Theft Auto VI score plays",
+          "/assets/work/cabin-ios-crate.webp", "Cabin on iPhone: the Crate, your records to flip through"],
+        ["album", "Album", "/assets/work/cabin-mac-album.webp", "Cabin on a MacBook: Grand Theft Auto VI, its tracks under the cover",
+          "/assets/work/cabin-ios-album.webp", "Cabin on iPhone: an album page, grown out of its cover"],
+        ["playing", "Now Playing", "/assets/work/cabin-mac-nowplaying.webp", "Cabin on a MacBook: Now Playing, the cover large over the window in its colour",
+          "/assets/work/cabin-ios-player.webp", "Cabin on iPhone: the swipe player"],
+        ["grid", "Grid", "/assets/work/cabin-mac-grid.webp", "Cabin on a MacBook: the Grid, every album laid flat with its filters",
+          "/assets/work/cabin-ios-grid.webp", "Cabin on iPhone: your whole shelf as a grid"],
+        ["playlists", "Playlists", "/assets/work/cabin-mac-playlists.webp", "Cabin on a MacBook: Playlists, with your best of the month and radio stations made from your collection",
+          "/assets/work/cabin-ios-playlists.webp", "Cabin on iPhone: Playlists"]
+      ];
+      var sets = devs.map(function (d) { return { shots: [].slice.call(d.querySelectorAll(".clip__shot")), front: 0 }; });
+      var cur = SCREENS[0][0], token = 0;
+      // in English, with the French on top when the page is French (as applyLang leaves it)
+      function setAlt(img, en) {
+        var fr = en && tr(en);
+        img.removeAttribute("data-en-alt");
+        if (fr && fr !== en) img.setAttribute("data-en-alt", en);
+        img.alt = fr || "";
+      }
+      function settle(set) {
+        clearTimeout(set.t);
+        set.shots.forEach(function (im) { im.classList.add("no-fade"); im.classList.remove("is-under"); });
+        void set.shots[0].offsetWidth;
+      }
+      // the Studio's show(), for both devices at once: load the back shots, then swap
+      function show(s) {
+        var my = ++token, left = sets.length;
+        var swap = function () {
+          if (my !== token) return;
+          sets.forEach(function (set, i) {
+            var back = set.shots[1 - set.front], front = set.shots[set.front];
+            settle(set);
+            back.classList.remove("no-fade"); back.classList.add("is-on"); back.removeAttribute("aria-hidden"); setAlt(back, s[3 + 2 * i]);
+            front.classList.add("no-fade", "is-under"); front.classList.remove("is-on"); front.setAttribute("aria-hidden", "true"); setAlt(front, ""); set.front = 1 - set.front;
+            set.t = setTimeout(function () { front.classList.remove("is-under"); }, 320);
+          });
+        };
+        sets.forEach(settle);   // a fade still running ends now, so the shot about to load is hidden
+        sets.forEach(function (set, i) {
+          var back = set.shots[1 - set.front], src = s[2 + 2 * i];
+          var done = function () { back.onload = null; if (--left === 0) swap(); };
+          if (back.getAttribute("src") === src && back.complete) { done(); return; }
+          back.onload = done; back.src = src;
+        });
+      }
+      function setKey(k) {
+        cur = k;
+        [].forEach.call(chips.children, function (c) { c.setAttribute("aria-pressed", String(c.dataset.k === k)); });
+        show(SCREENS.filter(function (s) { return s[0] === k; })[0]);
+      }
+      SCREENS.forEach(function (s) {
+        var c = document.createElement("button"); c.type = "button"; c.className = "studio-chip"; c.dataset.k = s[0]; c.textContent = s[1];
+        c.setAttribute("aria-pressed", String(s[0] === cur));
+        c.addEventListener("click", function () { if (s[0] !== cur) setKey(s[0]); });
+        chips.appendChild(c);
+      });
+      // the other screens load once the page has settled, so a chip answers at once
+      var preload = function () { SCREENS.slice(1).forEach(function (s) { [s[2], s[4]].forEach(function (u) { var im = new Image(); im.decoding = "async"; im.src = u; }); }); };
+      if (document.readyState === "complete") setTimeout(preload, 600); else addEventListener("load", function () { setTimeout(preload, 600); });
+    });
   }
 
   // ---- subtle scroll reveal: screenshots + the FAQ block fade/rise into view.
@@ -234,16 +366,19 @@
 
   // make every screenshot (and the about photo) open in the shared lightbox
   function wireImages() {
-    // the MacBooks on the app pages open their window screenshot
-    // (each opens in the lightbox with arrows to the others of the page)
-    var devs = document.querySelectorAll(".sp-dev[data-full]");
-    var devSet = Array.prototype.map.call(devs, function (el) {
-      return { src: el.getAttribute("data-full"), alt: el.getAttribute("aria-label") || "" };
-    });
+    // the MacBooks (Reed) and the screen tiles (Cabin) on the app pages open their
+    // screenshot, in the lightbox with arrows to the others of the page; the label
+    // is read on click, so it is in the page's language
+    var devs = document.querySelectorAll(".sp-dev[data-full], .sp-shot[data-full]");
+    function devSet() {
+      return Array.prototype.map.call(devs, function (el) {
+        return { src: el.getAttribute("data-full"), alt: el.getAttribute("aria-label") || "" };
+      });
+    }
     Array.prototype.forEach.call(devs, function (el, k) {
       if (el.__zoom) return;
       el.__zoom = true;
-      el.addEventListener("click", function () { openLightbox(devSet[k].src, devSet[k].alt, devSet, k); });
+      el.addEventListener("click", function () { var set = devSet(); openLightbox(set[k].src, set[k].alt, set, k); });
     });
     var shots = document.querySelectorAll(".shot img");
     var shotSet = Array.prototype.map.call(shots, function (el) { return { src: el.currentSrc || el.src, alt: el.alt }; });
@@ -259,203 +394,6 @@
         openLightbox(this.currentSrc || this.src, this.alt, k >= 0 ? shotSet : null, k);
       });
     }
-  }
-
-  // ---- the device switcher on an app page (.sp-devs): Mac / Both / iPhone
-  // above one mockup stage (idea from the folio Lab). The words underneath swap
-  // the screens; a device opens its screens in the lightbox. JS does the morphs.
-  function wireDevices() {
-    var root = document.querySelector(".sp-devs");
-    if (!root || root.__wired) return;
-    root.__wired = true;
-    var seg = root.querySelector(".sp-seg"), thumb = seg.querySelector(".sp-seg-thumb");
-    var views = [].slice.call(seg.querySelectorAll("button"));
-    var mac = root.querySelector(".sp-mac"), ip = root.querySelector(".sp-ip");
-    var macImg = mac.querySelector(".sp-win img"), ipImg = ip.querySelector(".sp-ips img");
-    var picks = [].slice.call(root.querySelectorAll(".sp-scenes button"));
-    var scenes = picks.map(function (b) {
-      return { mac: b.getAttribute("data-mac"), macAlt: b.getAttribute("data-mac-alt"),
-               ip: b.getAttribute("data-ip"), ipAlt: b.getAttribute("data-ip-alt") };
-    });
-    var cur = Math.max(0, picks.findIndex(function (b) { return b.getAttribute("aria-pressed") === "true"; }));
-
-    function place() {
-      if (!root.isConnected) return;
-      var on = views.filter(function (b) { return b.getAttribute("data-v") === root.getAttribute("data-view"); })[0] || views[0];
-      views.forEach(function (b) { b.setAttribute("aria-pressed", String(b === on)); });
-      thumb.style.width = on.offsetWidth + "px";
-      thumb.style.transform = "translateX(" + on.offsetLeft + "px)";
-    }
-    function setView(v) {
-      root.setAttribute("data-view", v);
-      // the device that steps away leaves the tab order too
-      mac.inert = v === "iphone"; ip.inert = v === "mac";
-      place();
-    }
-
-    // Motion, after the Cabin app's surface morph: position and size move as one
-    // translate + uniform scale on a critically damped spring (x = 1 − (1 + ωt)e^(−ωt),
-    // ω = 9.2), opacity leads the move, and a second click starts from wherever the
-    // devices are on screen. Reduced motion: opacity only.
-    var D = 500, stage = root.querySelector(".sp-stage");
-    var canAnimate = !!Element.prototype.animate;
-    var SPRING = (function () {
-      var pts = [];
-      for (var i = 0; i <= 40; i++) { var t = i / 40; pts.push((1 - (1 + 9.2 * t) * Math.exp(-9.2 * t)).toFixed(4)); }
-      pts[40] = "1";
-      var curve = "linear(" + pts.join(", ") + ")";
-      return window.CSS && CSS.supports && CSS.supports("animation-timing-function", curve) ? curve : "cubic-bezier(.2, .8, .2, 1)";
-    })();
-    var EASE_OUT = "cubic-bezier(.4, 0, .2, 1)";
-    function still() { return reduceMotion || !canAnimate; }
-
-    function morphTo(v) {
-      var devs = [mac, ip];
-      if (still()) {
-        if (!canAnimate) { setView(v); return; }
-        // reduced motion: a plain quick crossfade. A frozen copy of the old layout sits
-        // over the stage and fades out while the new layout fades in underneath.
-        var prev = root.querySelector(".sp-stage-ghost");
-        if (prev) prev.remove();
-        var ghost = stage.cloneNode(true);
-        ghost.className = "sp-stage sp-stage-ghost";
-        ghost.setAttribute("aria-hidden", "true");
-        ghost.inert = true;
-        [].forEach.call(ghost.querySelectorAll(".sp-dev"), function (g, i) {
-          var cs = getComputedStyle(devs[i]);
-          g.style.left = cs.left; g.style.width = cs.width; g.style.opacity = cs.opacity;
-          g.removeAttribute("aria-label");
-        });
-        ghost.style.cssText = "position:absolute;pointer-events:none;margin:0;left:" + stage.offsetLeft + "px;top:" + stage.offsetTop + "px;width:" + stage.offsetWidth + "px";
-        root.appendChild(ghost);
-        setView(v);
-        ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: "linear", fill: "forwards" });
-        setTimeout(function () { ghost.remove(); }, 210);
-        stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "linear" });
-        return;
-      }
-      // First: where each device is on screen right now (mid-move included)
-      var share = 1;
-      var first = devs.map(function (d) {
-        var r = d.getBoundingClientRect(), o = parseFloat(getComputedStyle(d).opacity);
-        if (d.__move && d.__move.playState !== "finished" && d.__move.playState !== "idle") {
-          // interrupted: the way back takes as long as the way already covered (≥ 20 %)
-          share = Math.min(share, Math.max(0.2, (d.__move.currentTime || 0) / D));
-        }
-        return { r: r, o: o };
-      });
-      devs.forEach(function (d) { d.getAnimations().forEach(function (an) { an.cancel(); }); });
-      // Last: the new layout
-      setView(v);
-      var dur = Math.round(D * share);
-      devs.forEach(function (d, i) {
-        var a = first[i].r, b = d.getBoundingClientRect();
-        var to = parseFloat(getComputedStyle(d).opacity), from = first[i].o;
-        if (b.width && a.width) {
-          var k = a.width / b.width, dx = a.left - b.left, dy = a.top - b.top;
-          if (Math.abs(dx) > .5 || Math.abs(dy) > .5 || Math.abs(k - 1) > .002) {
-            // Invert, then Play: one translate + one scale, so nothing stretches
-            d.__move = d.animate(
-              [{ translate: dx + "px " + dy + "px", scale: String(k) }, { translate: "0px 0px", scale: "1" }],
-              { duration: dur, easing: SPRING });
-          }
-        }
-        if (Math.abs(to - from) > .01) {
-          // coming in: fully there at ~45 % of the move; going away: gone by ~40 %
-          d.animate([{ opacity: from }, { opacity: to }],
-            { duration: Math.round(dur * (to > from ? .45 : .4)), easing: to > from ? "cubic-bezier(.2, .8, .2, 1)" : EASE_OUT });
-        }
-      });
-    }
-
-    // Screens: every picture is fetched and decoded up front, and a switch lays the
-    // new one over the old inside the bezel and crossfades them, so there's never a
-    // blank frame. Both devices switch together.
-    var decoded = {};
-    function ready(src) {
-      if (!decoded[src]) decoded[src] = new Promise(function (ok) {
-        var im = new Image();
-        im.decoding = "async";
-        im.src = src;
-        var done = function () { ok(im); };
-        if (im.decode) im.decode().then(done, function () { if (im.complete) done(); else { im.onload = im.onerror = done; } });
-        else { im.onload = im.onerror = done; }
-        setTimeout(done, 1500);   // decode() can stall; the old picture stays up meanwhile
-      });
-      return decoded[src];
-    }
-    function label(dev, alt) {
-      // keep the label in the page's language (and its English for the EN/FR switch)
-      var said = tr(alt);
-      if (said !== alt) dev.setAttribute("data-en-aria-label", alt); else dev.removeAttribute("data-en-aria-label");
-      dev.setAttribute("aria-label", said);
-    }
-    function crossfade(holder, src, alt) {
-      var top = holder.lastElementChild;
-      label(holder.closest(".sp-dev"), alt);
-      if (top.getAttribute("src") === src) return;
-      // a switch mid-fade first settles the one in progress (never back to blank)
-      top.getAnimations().forEach(function (an) { an.finish(); });
-      [].slice.call(holder.children).forEach(function (im) { if (im !== top) im.remove(); });
-      var nu = top.cloneNode(false);
-      nu.removeAttribute("loading");
-      nu.src = src;
-      holder.appendChild(nu);
-      if (still()) {
-        if (!canAnimate) { top.remove(); return; }
-        nu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "linear" });
-        drop(holder, top, 150);
-        return;
-      }
-      nu.animate([{ opacity: 0, filter: "blur(4px)", scale: "1.025" }, { opacity: 1, filter: "blur(0px)", scale: "1" }],
-        { duration: 300, easing: SPRING });
-      top.animate([{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(3px)" }],
-        { duration: 300, easing: EASE_OUT, fill: "forwards" });
-      drop(holder, top, 300);
-    }
-    // the faded-out picture leaves once the new one is fully in (unless it's on top again)
-    function drop(holder, old, ms) {
-      setTimeout(function () { if (old.isConnected && holder.lastElementChild !== old) old.remove(); }, ms + 60);
-    }
-    function show(k) {
-      cur = k;
-      picks.forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === k)); });
-      var s = scenes[k], token = {};
-      var holders = [macImg.parentNode, ipImg.parentNode];
-      holders.forEach(function (h) { h.__token = token; });
-      // wait until both pictures are decoded, then switch both devices in the same frame
-      Promise.all([ready(s.mac), ready(s.ip)]).then(function () {
-        if (holders[0].__token !== token) return;   // a newer pick took over
-        crossfade(holders[0], s.mac, s.macAlt);
-        crossfade(holders[1], s.ip, s.ipAlt);
-      });
-    }
-    views.forEach(function (b) {
-      b.addEventListener("click", function () { if (root.getAttribute("data-view") !== b.getAttribute("data-v")) morphTo(b.getAttribute("data-v")); });
-    });
-    picks.forEach(function (b, i) { b.addEventListener("click", function () { if (i !== cur) show(i); }); });
-    // each device opens all of its screens, starting from the one showing
-    [[mac, "mac"], [ip, "ip"]].forEach(function (d) {
-      d[0].addEventListener("click", function () {
-        var set = scenes.map(function (s) { return { src: s[d[1]], alt: tr(s[d[1] + "Alt"]) }; });
-        openLightbox(set[cur].src, set[cur].alt, set, cur);
-      });
-    });
-    setView(root.getAttribute("data-view") || "both");
-    if (!still() && SPRING.indexOf("linear(") === 0) {
-      // the pill slides on the same spring as the devices
-      thumb.style.transitionTimingFunction = SPRING; thumb.style.transitionDuration = D + "ms";
-    }
-    requestAnimationFrame(function () { seg.classList.add("is-ready"); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
-    window.__btbrDevPlace = place;
-    if (!window.__btbrDevResize) {
-      window.__btbrDevResize = true;
-      window.addEventListener("resize", function () { if (window.__btbrDevPlace) window.__btbrDevPlace(); });
-    }
-    // fetch + decode every screen up front, so a switch never waits on the network
-    var warm = function () { scenes.forEach(function (s) { ready(s.mac); ready(s.ip); }); };
-    if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 800 }); else setTimeout(warm, 300);
   }
 
   document.addEventListener("keydown", function (e) {
@@ -2031,7 +1969,7 @@
     if (window.__btbrFR) return Promise.resolve();
     if (!frLoading) frLoading = new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = "/i18n/fr.js?v=4";
+      s.src = "/i18n/fr.js?v=6";
       s.onload = res;
       s.onerror = function () { frLoading = null; rej(); };
       document.head.appendChild(s);
@@ -2113,7 +2051,6 @@
     i18nTitle(dict);
     reflect();
     applyCurLang(touched);
-    if (window.__btbrDevPlace) window.__btbrDevPlace();
     if (fade && !reduceMotion) touched.forEach(function (el) {
       // leave hidden words hidden (e.g. the home page's hover-only "soon")
       if (!el || getComputedStyle(el).opacity === "0") return;
