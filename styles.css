@@ -2746,9 +2746,33 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   .sp-clip .seg__btn { min-width: 56px; padding: 0 10px; }
   .sp-clip .studio-chip { min-width: 0; padding: 0 6px; }   /* five chips, not the Studio's three: all in view down to a 375pt phone */
 }
+/* full-screen spreads: the card takes the very box of spread 1's cover grid on
+   screen (108px from the top to 24px from the bottom, the grid's width), and the
+   text sits beside it as spread 1's text sits beside its grid. Folio's stage then
+   fills the card: the phone grows to the stage height in the iPhone view (folio's
+   rule, now on a taller stage), and Both / Mac keep folio's composition, as wide
+   as the card allows and centred. Positions are folio's percentages, taken of
+   that composition box (--cw) instead of a fixed-ratio stage. */
 @media (min-width: 901px) and (min-height: 600px) {
   .spread-frame { --lw: min(calc((100dvh - 108px - 24px - 6 * clamp(5px, .6vw, 11px)) * 5 / 7 + 4 * clamp(5px, .6vw, 11px)), 56vw); }
-  .spread-frame .sp-two:has(.sp-clip) { grid-template-columns: var(--lw) minmax(0, 1fr); align-content: center; }
+  .spread-frame .sp-two:has(.sp-clip) {
+    grid-template-columns: var(--lw) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    padding-top: 95px; padding-bottom: 12px;   /* snapped 12px from the top, under its 1px rule: the card runs from 108px to 100dvh − 24px */
+  }
+  .spread-frame .sp-two:has(.sp-clip) .sp-text { align-self: start; padding-top: clamp(0px, 7vh, 90px); }
+  .spread-frame .sp-clip .clip__card--combo { padding-left: var(--s-3, 24px); padding-right: var(--s-3, 24px); }
+  .spread-frame .sp-clip .clip__stage { flex: 1; min-height: 0; margin: 0; aspect-ratio: auto; container-type: size; }
+  .spread-frame .sp-clip .clip__stage .device {
+    --cw: min(100cqw, 100cqh / .5525);   /* folio's stage box (1 : .5525), fitted in the stage */
+    bottom: calc((100cqh - var(--cw) * .5525) / 2);
+  }
+  .spread-frame .sp-clip .clip__stage .device--mac { left: calc((100cqw - var(--cw)) / 2 + var(--cw) * .04); width: calc(var(--cw) * .84); }
+  .spread-frame .sp-clip .clip__stage .device--iphone { left: calc((100cqw - var(--cw)) / 2 + var(--cw) * .77); width: calc(var(--cw) * .19); }
+  .spread-frame .sp-clip [data-view="mac"] .clip__stage .device--mac { left: calc((100cqw - var(--cw)) / 2 + var(--cw) * .08); }
+  .spread-frame .sp-clip [data-view="iphone"] .clip__stage .device--iphone {
+    --pw: min(100cqw, 100cqh * 680 / 1369);   /* the bezel's ratio: as tall as the stage */
+    left: calc((100cqw - var(--pw)) / 2); width: var(--pw); bottom: 0;
+  }
 }
 
 /* ============ apps menu (/apps/) — one row per app: a light panel with the
