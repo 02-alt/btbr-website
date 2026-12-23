@@ -2651,18 +2651,18 @@ body:has(.about-bare) { background: #fff; padding: 0; }
 .sp-seg button:focus-visible { outline: 2px solid #111; outline-offset: 1px; }
 /* the stage keeps one size whatever the view, so a switch never moves the page */
 .sp-stage { position: relative; width: 90%; aspect-ratio: 1 / .5525; }
-.sp-stage .sp-dev {
-  position: absolute; bottom: 0;
-  transition: left .5s var(--e), width .5s var(--e), opacity .35s ease, transform .5s var(--e);
-}
+/* layouts only: app.js morphs between them with FLIP (translate + one uniform scale,
+   a critically damped spring) so both devices stay the same elements all the way */
+.sp-stage .sp-dev { position: absolute; bottom: 0; transform-origin: 0 0; }
 .sp-stage .sp-mac { left: 4%; width: 84%; }
 .sp-stage .sp-ip { left: 77%; width: 19%; z-index: 2; }
 .sp-stage .sp-dev:hover { transform: translateY(-3px); }
-/* Mac only: the MacBook slides to the centre, the iPhone steps away */
+/* Mac only: the MacBook glides to the centre, the iPhone shrinks into the corner and fades */
 [data-view="mac"] .sp-stage .sp-mac { left: 8%; }
-[data-view="mac"] .sp-stage .sp-ip { opacity: 0; transform: translateX(24%); pointer-events: none; }
-/* iPhone only: the phone grows to the stage height, the MacBook fades back */
-[data-view="iphone"] .sp-stage .sp-mac { opacity: 0; transform: scale(.94); pointer-events: none; }
+[data-view="mac"] .sp-stage .sp-ip { left: 82%; width: 17.1%; opacity: 0; pointer-events: none; }
+/* iPhone only: the phone grows to the stage height in the centre, the MacBook shrinks
+   (never below .9) towards the centre and fades away */
+[data-view="iphone"] .sp-stage .sp-mac { left: 12.2%; width: 75.6%; opacity: 0; pointer-events: none; }
 [data-view="iphone"] .sp-stage .sp-ip { left: 36.3%; width: 27.4%; }
 /* iPhone 16 bezel: screen 1179×2556 in a 1359×2736 frame, clipped to its own corners */
 .sp-ips {
@@ -2670,9 +2670,9 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   -webkit-mask: url("/assets/mask-iphone16-screen.png") 0 0 / 100% 100% no-repeat;
           mask: url("/assets/mask-iphone16-screen.png") 0 0 / 100% 100% no-repeat;
 }
-.sp-ips img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sp-devs .sp-win img, .sp-ips img { transition: opacity .2s ease; }
-.sp-devs img.is-swapping { opacity: 0; }
+.sp-ips img { object-fit: cover; }
+/* the screen is a stack: the new picture fades in on top of the old one (app.js) */
+.sp-devs .sp-win img, .sp-ips img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 /* the screens: plain words, the current one underlined */
 .sp-scenes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; padding: 0 16px; }
 .sp-scenes button {
@@ -2690,14 +2690,15 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   .sp-stage .sp-mac { left: 1%; width: 80%; }
   .sp-stage .sp-ip { left: 73%; width: 25%; }
   [data-view="mac"] .sp-stage .sp-mac { left: 3%; width: 94%; }
+  [data-view="mac"] .sp-stage .sp-ip { left: 78%; width: 22.5%; }
+  [data-view="iphone"] .sp-stage .sp-mac { left: 14%; width: 72%; }
   [data-view="iphone"] .sp-stage .sp-ip { left: 31.4%; width: 37.2%; }
   .sp-seg button { min-width: 58px; padding: 0 10px; }
   .sp-scenes { gap: 2px 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sp-seg.is-ready .sp-seg-thumb, .sp-stage .sp-dev, .sp-devs .sp-win img, .sp-ips img { transition: none; }
+  .sp-seg.is-ready .sp-seg-thumb, .sp-stage .sp-dev { transition: none; }
   .sp-stage .sp-dev:hover { transform: none; }
-  [data-view="mac"] .sp-stage .sp-ip, [data-view="iphone"] .sp-stage .sp-mac { transform: none; }
 }
 /* full-screen spreads: the switcher fills the column and the stage fits its height */
 @media (min-width: 901px) and (min-height: 600px) {
