@@ -198,10 +198,143 @@
     wireFaq();
     wireImages();
     wireReveal();
+    wireClips();
     applyLang(false);
     if (window.__btbrInitCuration) window.__btbrInitCuration();
     if (window.__btbrInitHomeSoon) window.__btbrInitHomeSoon();
     if (window.__btbrInitStudioLink) window.__btbrInitStudioLink();
+  }
+
+  // ---- Cabin's screens: the folio lab's Mac + iPhone mockup (matthieuc.com/lab).
+  // The view switch is folio case.js's, line for line: a segmented control built
+  // from data-views, and the devices moved to their new left/width with a FLIP
+  // measured from wherever they are, so a quick second click simply turns around.
+  // The chips are the lab's Curation Studio: one per screen, and each device keeps
+  // two shots, the new one cross-fading in once it has loaded (never a blank frame).
+  function wireClips() {
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var LABELS = { both: "Both", mac: "Mac", iphone: "iPhone", device: "MacBook", window: "Window" };
+    document.querySelectorAll(".clip").forEach(function (clip) {
+      var card = clip.querySelector(".clip__card[data-views]");
+      if (!card || card.__seg) return;
+      card.__seg = true;
+      var views = card.dataset.views.split(",");
+      card.dataset.view = views[0];
+      var seg = document.createElement("div");
+      seg.className = "seg";
+      seg.setAttribute("role", "group");
+      seg.setAttribute("aria-label", "Show");
+      seg.innerHTML = '<span class="seg__thumb" aria-hidden="true"></span>' + views.map(function (v) {
+        return '<button type="button" class="seg__btn" data-v="' + v + '">' + LABELS[v] + "</button>";
+      }).join("");
+      card.appendChild(seg);
+      var thumb = seg.querySelector(".seg__thumb");
+      var btns = [].slice.call(seg.querySelectorAll(".seg__btn"));
+      function place() {
+        var on = btns.filter(function (b) { return b.dataset.v === card.dataset.view; })[0];
+        btns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === on)); });
+        thumb.style.width = on.offsetWidth + "px";
+        thumb.style.transform = "translateX(" + on.offsetLeft + "px)";
+      }
+      var stage = card.querySelector(".clip__stage");
+      var devs = stage ? [].slice.call(stage.querySelectorAll(".device")) : [];
+      var EASE = "cubic-bezier(.32, .72, 0, 1)";
+      function switchTo(v) {
+        var before = devs.map(function (d) { return d.getBoundingClientRect(); });
+        devs.forEach(function (d) { if (d._flip) { d._flip.cancel(); d._flip = null; } });
+        card.dataset.view = v;
+        if (reduce || !Element.prototype.animate) return;
+        devs.forEach(function (d, i) {
+          var a = before[i], b = d.getBoundingClientRect();
+          if (!a.width || !b.width) return;
+          var dx = (a.left + a.width / 2) - (b.left + b.width / 2);
+          var dy = (a.top + a.height / 2) - (b.top + b.height / 2);
+          var k = a.width / b.width;
+          if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(k - 1) < .001) return;
+          d._flip = d.animate(
+            [{ transform: "translate(" + dx + "px," + dy + "px) scale(" + k + ")" }, { transform: "none" }],
+            { duration: 500, easing: EASE, composite: "add" });   /* added on top of the view's own fade/slide */
+          d._flip.onfinish = function () { d._flip = null; };
+        });
+      }
+      btns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (card.dataset.view === b.dataset.v) return;
+          switchTo(b.dataset.v);
+          place();
+        });
+      });
+      place();
+      // the labels change width when the page turns French: keep the thumb under its button
+      if (window.ResizeObserver) new ResizeObserver(place).observe(seg);
+      addEventListener("resize", place);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+
+      // the screens (Cabin only: its chips tray)
+      var chips = clip.querySelector(".studio-try__chips");
+      if (!chips) return;
+      var SCREENS = [
+        ["stack", "Library", "/assets/work/cabin-mac-stack.webp", "Cabin on a MacBook: the Stack, your covers leaning one behind the other while Justice’s Grand Theft Auto VI score plays",
+          "/assets/work/cabin-ios-crate.webp", "Cabin on iPhone: the Crate, your records to flip through"],
+        ["album", "Album", "/assets/work/cabin-mac-album.webp", "Cabin on a MacBook: Grand Theft Auto VI, its tracks under the cover",
+          "/assets/work/cabin-ios-album.webp", "Cabin on iPhone: an album page, grown out of its cover"],
+        ["playing", "Now Playing", "/assets/work/cabin-mac-nowplaying.webp", "Cabin on a MacBook: Now Playing, the cover large over the window in its colour",
+          "/assets/work/cabin-ios-player.webp", "Cabin on iPhone: the swipe player"],
+        ["grid", "Grid", "/assets/work/cabin-mac-grid.webp", "Cabin on a MacBook: the Grid, every album laid flat with its filters",
+          "/assets/work/cabin-ios-grid.webp", "Cabin on iPhone: your whole shelf as a grid"],
+        ["playlists", "Playlists", "/assets/work/cabin-mac-playlists.webp", "Cabin on a MacBook: Playlists, with your best of the month and radio stations made from your collection",
+          "/assets/work/cabin-ios-playlists.webp", "Cabin on iPhone: Playlists"]
+      ];
+      var sets = devs.map(function (d) { return { shots: [].slice.call(d.querySelectorAll(".clip__shot")), front: 0 }; });
+      var cur = SCREENS[0][0], token = 0;
+      // in English, with the French on top when the page is French (as applyLang leaves it)
+      function setAlt(img, en) {
+        var fr = en && tr(en);
+        img.removeAttribute("data-en-alt");
+        if (fr && fr !== en) img.setAttribute("data-en-alt", en);
+        img.alt = fr || "";
+      }
+      function settle(set) {
+        clearTimeout(set.t);
+        set.shots.forEach(function (im) { im.classList.add("no-fade"); im.classList.remove("is-under"); });
+        void set.shots[0].offsetWidth;
+      }
+      // the Studio's show(), for both devices at once: load the back shots, then swap
+      function show(s) {
+        var my = ++token, left = sets.length;
+        var swap = function () {
+          if (my !== token) return;
+          sets.forEach(function (set, i) {
+            var back = set.shots[1 - set.front], front = set.shots[set.front];
+            settle(set);
+            back.classList.remove("no-fade"); back.classList.add("is-on"); back.removeAttribute("aria-hidden"); setAlt(back, s[3 + 2 * i]);
+            front.classList.add("no-fade", "is-under"); front.classList.remove("is-on"); front.setAttribute("aria-hidden", "true"); setAlt(front, ""); set.front = 1 - set.front;
+            set.t = setTimeout(function () { front.classList.remove("is-under"); }, 320);
+          });
+        };
+        sets.forEach(settle);   // a fade still running ends now, so the shot about to load is hidden
+        sets.forEach(function (set, i) {
+          var back = set.shots[1 - set.front], src = s[2 + 2 * i];
+          var done = function () { back.onload = null; if (--left === 0) swap(); };
+          if (back.getAttribute("src") === src && back.complete) { done(); return; }
+          back.onload = done; back.src = src;
+        });
+      }
+      function setKey(k) {
+        cur = k;
+        [].forEach.call(chips.children, function (c) { c.setAttribute("aria-pressed", String(c.dataset.k === k)); });
+        show(SCREENS.filter(function (s) { return s[0] === k; })[0]);
+      }
+      SCREENS.forEach(function (s) {
+        var c = document.createElement("button"); c.type = "button"; c.className = "studio-chip"; c.dataset.k = s[0]; c.textContent = s[1];
+        c.setAttribute("aria-pressed", String(s[0] === cur));
+        c.addEventListener("click", function () { if (s[0] !== cur) setKey(s[0]); });
+        chips.appendChild(c);
+      });
+      // the other screens load once the page has settled, so a chip answers at once
+      var preload = function () { SCREENS.slice(1).forEach(function (s) { [s[2], s[4]].forEach(function (u) { var im = new Image(); im.decoding = "async"; im.src = u; }); }); };
+      if (document.readyState === "complete") setTimeout(preload, 600); else addEventListener("load", function () { setTimeout(preload, 600); });
+    });
   }
 
   // ---- subtle scroll reveal: screenshots + the FAQ block fade/rise into view.
@@ -1836,7 +1969,7 @@
     if (window.__btbrFR) return Promise.resolve();
     if (!frLoading) frLoading = new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = "/i18n/fr.js?v=5";
+      s.src = "/i18n/fr.js?v=6";
       s.onload = res;
       s.onerror = function () { frLoading = null; rej(); };
       document.head.appendChild(s);
