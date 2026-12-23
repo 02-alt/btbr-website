@@ -2477,17 +2477,6 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   color: #1a1a1a;
 }
 .sp-two { padding-top: 14px; border-top: 1px solid #eee; }
-.sp-name {
-  position: absolute; right: 8px; top: 4px; margin: 0;
-  writing-mode: vertical-rl;
-  font-size: 19px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase;
-}
-.sp-next {
-  position: absolute; right: 10px; bottom: 6px;
-  writing-mode: vertical-rl; font-size: 13px; letter-spacing: .04em; text-transform: uppercase;
-  color: var(--muted); text-decoration: none;
-}
-.sp-next:hover { color: var(--fg); }
 .sp-no { position: absolute; right: 56px; bottom: 2px; font-size: 13px; }
 
 /* the tiles */
@@ -2499,7 +2488,7 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   position: relative; z-index: 2; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 3px;
   box-shadow: 0 1px 1px rgba(0,0,0,.18), 0 10px 14px -6px rgba(0,0,0,.35);
 }
-.spread-frame .sp-grid .sp-t:not(.is-cd):not(.is-board):not(.is-avatar) .sp-o img { border-radius: 2px; }
+.spread-frame .sp-grid .sp-t:not(.is-board):not(.is-avatar) .sp-o img { border-radius: 2px; }
 .sp-t.is-avatar .sp-o img { border-radius: 50%; }
 .sp-t.is-board .sp-o img { object-fit: contain; border-radius: 0; box-shadow: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.28)); }
 /* vinyl: the record slides out to the right of its sleeve */
@@ -2509,15 +2498,6 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   background: radial-gradient(circle closest-side, #ddd 0 6.5%, #c33 7.5% 32%, #111 33% 37%, #1b1b1b 39%, #0c0c0c 65%, #1d1d1d 67%, #0b0b0b 87%, #202020 89%, #0a0a0a 100%);
   box-shadow: 0 10px 14px -6px rgba(0,0,0,.4);
 }
-/* CD: the cover inside a jewel case with its hinge */
-.sp-t.is-cd .sp-o {
-  width: 58.4%; height: 51.7%;
-  background: linear-gradient(90deg, rgba(255,255,255,.55) 0 8.6%, rgba(0,0,0,.12) 8.6% 9.6%, rgba(255,255,255,.28) 9.6%);
-  border: 1px solid rgba(255,255,255,.9);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 10px 14px -6px rgba(0,0,0,.3);
-}
-.sp-t.is-cd .sp-o img { position: absolute; left: 13.5%; top: 5.4%; width: 80%; height: 88%; border-radius: 0; box-shadow: none; }
-.sp-t.is-cd .sp-o::after { content: ""; position: absolute; inset: 0; z-index: 3; background: linear-gradient(120deg, rgba(255,255,255,.45), rgba(255,255,255,0) 40%, rgba(255,255,255,0) 70%, rgba(255,255,255,.18)); }
 
 /* the text */
 .sp-text { padding-top: clamp(40px, 10vw, 176px); font-size: 16px; line-height: 1.32; text-align: justify; hyphens: auto; -webkit-hyphens: auto; max-width: 560px; }
@@ -2574,8 +2554,6 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   .spread { margin: 18px -12px 0; }
   .sp { grid-template-columns: minmax(0, 1fr); padding-right: 0; row-gap: 28px; }
   .sp-text, .sp-two .sp-text { order: -1; padding-top: 0; max-width: none; }
-  .sp-name { position: static; writing-mode: horizontal-tb; order: -2; font-size: 15px; }
-  .sp-next { position: static; writing-mode: horizontal-tb; justify-self: end; }
   .sp-no { display: none; }
   .sp-two .sp-text { order: 1; }
   .sp-two .sp-dl { margin-top: 1.6em; }
@@ -2621,24 +2599,31 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   .spread-frame .sp-two .sp-text { padding-top: 0; align-self: end; }
 }
 
-/* ---- Cabin's screens: the ten real screens in the same grey tiles as the covers
-   above, five across with the Mac row over the iPhone row (two across on a phone,
-   each Mac beside its iPhone). Each opens full size in the lightbox (wireImages).
-   Its column is exactly the width of the covers' grid above, so the text of both
-   spreads starts on one edge. */
-.sp-shots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; gap: clamp(5px, .6vw, 11px); align-content: start; }
-.sp-shot { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; cursor: zoom-in; }
-.sp-shot img { position: absolute; left: 50%; top: 53%; transform: translate(-50%, -50%); display: block; }
-.sp-shot.is-mac img { width: 84%; height: auto; filter: drop-shadow(0 6px 8px rgba(0,0,0,.28)); }
-.sp-shot.is-ip img { width: auto; height: 76%; border-radius: 9% / 4.2%; box-shadow: 0 1px 1px rgba(0,0,0,.18), 0 10px 14px -6px rgba(0,0,0,.35); }
+/* ---- Cabin's screens: the ten real screens, as big as the spread allows. Five
+   columns across the whole spread, the Mac row over the iPhone row, each tile
+   shaped to its screen so the screenshot fills it with a little grey around. On
+   a big enough screen the two rows fill the screen height; the text follows
+   underneath, on the same edge as the text of spread 1. On a phone: two across,
+   each Mac beside its iPhone. Each opens full size in the lightbox (wireImages). */
+.sp-shots { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; gap: clamp(5px, .6vw, 11px); }
+.sp-shot { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; cursor: zoom-in; container-type: size; }
+.sp-shot.is-mac { aspect-ratio: 1.42; }
+.sp-shot.is-ip { aspect-ratio: .56; }
+.sp-shot img { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); display: block; }
+.sp-shot.is-mac img { width: min(92cqw, 86cqh * 1.513); height: auto; filter: drop-shadow(0 8px 10px rgba(0,0,0,.26)); }
+.sp-shot.is-ip img { height: min(90cqh, 80cqw / .4613); width: auto; border-radius: 9% / 4.2%; box-shadow: 0 1px 1px rgba(0,0,0,.18), 0 12px 18px -8px rgba(0,0,0,.38); }
 .sp-shot:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
-.sp-two:has(.sp-shots) .sp-text { padding-top: 0; }
+.sp-two:has(.sp-shots) .sp-text { grid-column: 2; padding-top: clamp(36px, 5vw, 72px); }
 @media (max-width: 900px) {
-  .sp-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-flow: row; }
+  .sp-shots { grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+  .sp-shot.is-ip { aspect-ratio: auto; }
+  .sp-two:has(.sp-shots) .sp-text { grid-column: auto; padding-top: 0; }
 }
 @media (min-width: 901px) and (min-height: 600px) {
   .spread-frame { --lw: min(calc((100dvh - 108px - 24px - 6 * clamp(5px, .6vw, 11px)) * 5 / 7 + 4 * clamp(5px, .6vw, 11px)), 56vw); }
   .spread-frame .sp-two:has(.sp-shots) { height: auto; grid-template-columns: var(--lw) minmax(0, 1fr); }
+  .spread-frame .sp-shots { height: calc(100dvh - 24px - 36px); grid-template-rows: auto minmax(0, 1fr); }
+  .spread-frame .sp-shot.is-ip { aspect-ratio: auto; min-height: 0; }
   .spread-frame .sp-two:has(.sp-shots) .sp-text { align-self: start; }
 }
 
