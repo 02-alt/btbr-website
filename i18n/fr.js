@@ -256,4 +256,9 @@ window.__btbrFR = {
   "Library": "Bibliothèque",
   "Now Playing": "À l’écoute",
   "Grid": "Grille",
+  // the enlarged mockup (app.js wireZoom)
+  "Enlarge": "Agrandir",
+  "Enlarged view": "Vue agrandie",
+  "Close": "Fermer",
+  "Mac & iPhone": "Mac et iPhone",
 };
