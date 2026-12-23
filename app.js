@@ -263,7 +263,7 @@
 
   // ---- the device switcher on an app page (.sp-devs): Mac / Both / iPhone
   // above one mockup stage (idea from the folio Lab). The words underneath swap
-  // the screens; a device opens its screens in the lightbox. CSS does the moves.
+  // the screens; a device opens its screens in the lightbox. JS does the morphs.
   function wireDevices() {
     var root = document.querySelector(".sp-devs");
     if (!root || root.__wired) return;
@@ -292,39 +292,146 @@
       mac.inert = v === "iphone"; ip.inert = v === "mac";
       place();
     }
-    function swap(img, src, alt) {
-      if (img.getAttribute("src") === src) { img.__swap = null; img.classList.remove("is-swapping"); return; }
-      var put = function () {
-        img.src = src;
-        // keep the label in the page's language (and its English for the EN/FR switch)
-        var dev = img.closest(".sp-dev"), said = tr(alt);
-        if (said !== alt) dev.setAttribute("data-en-aria-label", alt); else dev.removeAttribute("data-en-aria-label");
-        dev.setAttribute("aria-label", said);
-      };
-      if (reduceMotion) { put(); return; }
-      var next = new Image(); next.src = src;
-      img.classList.add("is-swapping");
-      // wait for the fade-out and the new picture (decoded, or at least loaded), but never
-      // longer than ~1 s: decode() can stall, and a screen must not stay blank
-      var ready = new Promise(function (ok) {
-        if (next.decode) next.decode().then(ok, ok);
-        next.onload = next.onerror = ok;
-        setTimeout(ok, 1000);
+
+    // Motion, after the Cabin app's surface morph: position and size move as one
+    // translate + uniform scale on a critically damped spring (x = 1 − (1 + ωt)e^(−ωt),
+    // ω = 9.2), opacity leads the move, and a second click starts from wherever the
+    // devices are on screen. Reduced motion: opacity only.
+    var D = 500, stage = root.querySelector(".sp-stage");
+    var canAnimate = !!Element.prototype.animate;
+    var SPRING = (function () {
+      var pts = [];
+      for (var i = 0; i <= 40; i++) { var t = i / 40; pts.push((1 - (1 + 9.2 * t) * Math.exp(-9.2 * t)).toFixed(4)); }
+      pts[40] = "1";
+      var curve = "linear(" + pts.join(", ") + ")";
+      return window.CSS && CSS.supports && CSS.supports("animation-timing-function", curve) ? curve : "cubic-bezier(.2, .8, .2, 1)";
+    })();
+    var EASE_OUT = "cubic-bezier(.4, 0, .2, 1)";
+    function still() { return reduceMotion || !canAnimate; }
+
+    function morphTo(v) {
+      var devs = [mac, ip];
+      if (still()) {
+        if (!canAnimate) { setView(v); return; }
+        // reduced motion: a plain quick crossfade. A frozen copy of the old layout sits
+        // over the stage and fades out while the new layout fades in underneath.
+        var prev = root.querySelector(".sp-stage-ghost");
+        if (prev) prev.remove();
+        var ghost = stage.cloneNode(true);
+        ghost.className = "sp-stage sp-stage-ghost";
+        ghost.setAttribute("aria-hidden", "true");
+        ghost.inert = true;
+        [].forEach.call(ghost.querySelectorAll(".sp-dev"), function (g, i) {
+          var cs = getComputedStyle(devs[i]);
+          g.style.left = cs.left; g.style.width = cs.width; g.style.opacity = cs.opacity;
+          g.removeAttribute("aria-label");
+        });
+        ghost.style.cssText = "position:absolute;pointer-events:none;margin:0;left:" + stage.offsetLeft + "px;top:" + stage.offsetTop + "px;width:" + stage.offsetWidth + "px";
+        root.appendChild(ghost);
+        setView(v);
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: "linear", fill: "forwards" });
+        setTimeout(function () { ghost.remove(); }, 210);
+        stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "linear" });
+        return;
+      }
+      // First: where each device is on screen right now (mid-move included)
+      var share = 1;
+      var first = devs.map(function (d) {
+        var r = d.getBoundingClientRect(), o = parseFloat(getComputedStyle(d).opacity);
+        if (d.__move && d.__move.playState !== "finished" && d.__move.playState !== "idle") {
+          // interrupted: the way back takes as long as the way already covered (≥ 20 %)
+          share = Math.min(share, Math.max(0.2, (d.__move.currentTime || 0) / D));
+        }
+        return { r: r, o: o };
       });
-      var token = img.__swap = {};
-      Promise.all([ready, new Promise(function (ok) { setTimeout(ok, 200); })]).then(function () {
-        if (img.__swap !== token) return;   // a newer pick took over
-        put(); setTimeout(function () { img.classList.remove("is-swapping"); }, 30);
+      devs.forEach(function (d) { d.getAnimations().forEach(function (an) { an.cancel(); }); });
+      // Last: the new layout
+      setView(v);
+      var dur = Math.round(D * share);
+      devs.forEach(function (d, i) {
+        var a = first[i].r, b = d.getBoundingClientRect();
+        var to = parseFloat(getComputedStyle(d).opacity), from = first[i].o;
+        if (b.width && a.width) {
+          var k = a.width / b.width, dx = a.left - b.left, dy = a.top - b.top;
+          if (Math.abs(dx) > .5 || Math.abs(dy) > .5 || Math.abs(k - 1) > .002) {
+            // Invert, then Play: one translate + one scale, so nothing stretches
+            d.__move = d.animate(
+              [{ translate: dx + "px " + dy + "px", scale: String(k) }, { translate: "0px 0px", scale: "1" }],
+              { duration: dur, easing: SPRING });
+          }
+        }
+        if (Math.abs(to - from) > .01) {
+          // coming in: fully there at ~45 % of the move; going away: gone by ~40 %
+          d.animate([{ opacity: from }, { opacity: to }],
+            { duration: Math.round(dur * (to > from ? .45 : .4)), easing: to > from ? "cubic-bezier(.2, .8, .2, 1)" : EASE_OUT });
+        }
       });
+    }
+
+    // Screens: every picture is fetched and decoded up front, and a switch lays the
+    // new one over the old inside the bezel and crossfades them, so there's never a
+    // blank frame. Both devices switch together.
+    var decoded = {};
+    function ready(src) {
+      if (!decoded[src]) decoded[src] = new Promise(function (ok) {
+        var im = new Image();
+        im.decoding = "async";
+        im.src = src;
+        var done = function () { ok(im); };
+        if (im.decode) im.decode().then(done, function () { if (im.complete) done(); else { im.onload = im.onerror = done; } });
+        else { im.onload = im.onerror = done; }
+        setTimeout(done, 1500);   // decode() can stall; the old picture stays up meanwhile
+      });
+      return decoded[src];
+    }
+    function label(dev, alt) {
+      // keep the label in the page's language (and its English for the EN/FR switch)
+      var said = tr(alt);
+      if (said !== alt) dev.setAttribute("data-en-aria-label", alt); else dev.removeAttribute("data-en-aria-label");
+      dev.setAttribute("aria-label", said);
+    }
+    function crossfade(holder, src, alt) {
+      var top = holder.lastElementChild;
+      label(holder.closest(".sp-dev"), alt);
+      if (top.getAttribute("src") === src) return;
+      // a switch mid-fade first settles the one in progress (never back to blank)
+      top.getAnimations().forEach(function (an) { an.finish(); });
+      [].slice.call(holder.children).forEach(function (im) { if (im !== top) im.remove(); });
+      var nu = top.cloneNode(false);
+      nu.removeAttribute("loading");
+      nu.src = src;
+      holder.appendChild(nu);
+      if (still()) {
+        if (!canAnimate) { top.remove(); return; }
+        nu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "linear" });
+        drop(holder, top, 150);
+        return;
+      }
+      nu.animate([{ opacity: 0, filter: "blur(4px)", scale: "1.025" }, { opacity: 1, filter: "blur(0px)", scale: "1" }],
+        { duration: 300, easing: SPRING });
+      top.animate([{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(3px)" }],
+        { duration: 300, easing: EASE_OUT, fill: "forwards" });
+      drop(holder, top, 300);
+    }
+    // the faded-out picture leaves once the new one is fully in (unless it's on top again)
+    function drop(holder, old, ms) {
+      setTimeout(function () { if (old.isConnected && holder.lastElementChild !== old) old.remove(); }, ms + 60);
     }
     function show(k) {
       cur = k;
       picks.forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === k)); });
-      swap(macImg, scenes[k].mac, scenes[k].macAlt);
-      swap(ipImg, scenes[k].ip, scenes[k].ipAlt);
+      var s = scenes[k], token = {};
+      var holders = [macImg.parentNode, ipImg.parentNode];
+      holders.forEach(function (h) { h.__token = token; });
+      // wait until both pictures are decoded, then switch both devices in the same frame
+      Promise.all([ready(s.mac), ready(s.ip)]).then(function () {
+        if (holders[0].__token !== token) return;   // a newer pick took over
+        crossfade(holders[0], s.mac, s.macAlt);
+        crossfade(holders[1], s.ip, s.ipAlt);
+      });
     }
     views.forEach(function (b) {
-      b.addEventListener("click", function () { if (root.getAttribute("data-view") !== b.getAttribute("data-v")) setView(b.getAttribute("data-v")); });
+      b.addEventListener("click", function () { if (root.getAttribute("data-view") !== b.getAttribute("data-v")) morphTo(b.getAttribute("data-v")); });
     });
     picks.forEach(function (b, i) { b.addEventListener("click", function () { if (i !== cur) show(i); }); });
     // each device opens all of its screens, starting from the one showing
@@ -335,6 +442,10 @@
       });
     });
     setView(root.getAttribute("data-view") || "both");
+    if (!still() && SPRING.indexOf("linear(") === 0) {
+      // the pill slides on the same spring as the devices
+      thumb.style.transitionTimingFunction = SPRING; thumb.style.transitionDuration = D + "ms";
+    }
     requestAnimationFrame(function () { seg.classList.add("is-ready"); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
     window.__btbrDevPlace = place;
@@ -342,9 +453,9 @@
       window.__btbrDevResize = true;
       window.addEventListener("resize", function () { if (window.__btbrDevPlace) window.__btbrDevPlace(); });
     }
-    // warm the other screens once the page is idle, so a switch is instant
-    var warm = function () { scenes.forEach(function (s) { [s.mac, s.ip].forEach(function (u) { var p = new Image(); p.src = u; }); }); };
-    if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 1500);
+    // fetch + decode every screen up front, so a switch never waits on the network
+    var warm = function () { scenes.forEach(function (s) { ready(s.mac); ready(s.ip); }); };
+    if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 800 }); else setTimeout(warm, 300);
   }
 
   document.addEventListener("keydown", function (e) {
