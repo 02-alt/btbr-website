@@ -2621,48 +2621,65 @@ body:has(.about-bare) { background: #fff; padding: 0; }
   .spread-frame .sp-two .sp-text { padding-top: 0; align-self: end; }
 }
 
-/* ---- the device switcher (Cabin, 2026-12-22): a small Mac / Both / iPhone
-   segmented control above one mockup stage, and the screens underneath.
-   Idea and geometry from the folio Lab's combo clip; app.js (wireDevices)
-   moves the thumb, sets data-view, swaps the screens and opens the lightbox. */
+/* ---- the device switcher (Cabin): ported as-is from the folio Lab (matthieuc.com/lab,
+   case.css + lab.html, 2026-12-23). Motion is folio's; only sizes and layout are fitted
+   to the BTBR spread. Device switch: a segmented control (.seg) whose thumb slides, the
+   devices change left/width per view and app.js moves them there with FLIP (composite
+   "add" on top of these transitions). Screen switch: folio's Curation Studio, two shots
+   stacked in each screen, the new one fades in as the old one fades out, and the choices
+   are capsule chips in a grey track. */
 .sp-devs {
-  --e: cubic-bezier(.32, .72, 0, 1);
+  --ease-out: cubic-bezier(.32, .72, 0, 1);
+  --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --case-ink: #1d1d1f; --case-muted: #6e6e73; --case-blue: #0a6cff;
   position: relative; min-width: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   padding: 22px 0 18px;
   background: linear-gradient(#ececec 0%, #e6e6e6 62%, #dedede 100%);
 }
+/* Segmented control (folio .seg / .seg__thumb / .seg__btn) */
 .sp-seg {
-  position: relative; display: inline-flex; padding: 2px; border-radius: 999px;
-  background: rgba(0,0,0,.06);
+  position: relative; z-index: 3;
+  display: inline-flex; padding: 2px; gap: 0;
+  border-radius: 999px;
+  background: var(--seg-bg, rgba(0, 0, 0, 0.06));
 }
 .sp-seg-thumb {
-  position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px;
-  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04);
+  position: absolute; top: 2px; bottom: 2px; left: 0; width: 0;
+  border-radius: 999px;
+  background: var(--seg-thumb, #fff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transition: transform .3s var(--ease-out), width .3s var(--ease-out);
 }
-.sp-seg.is-ready .sp-seg-thumb { transition: transform .3s var(--e), width .3s var(--e); }
 .sp-seg button {
-  position: relative; z-index: 1; min-width: 64px; height: 28px; padding: 0 12px;
-  border: 0; border-radius: 999px; background: none; cursor: pointer;
-  font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #777;
-  transition: color .2s ease; -webkit-tap-highlight-color: transparent;
+  position: relative; z-index: 1;
+  min-width: 64px; height: 28px; padding: 0 12px;
+  border: 0; border-radius: 999px; background: none;
+  font: 500 13px/1 var(--sans); color: var(--case-muted);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color .2s ease;
 }
-.sp-seg button[aria-pressed="true"], .sp-seg button:hover { color: #111; }
-.sp-seg button:focus-visible { outline: 2px solid #111; outline-offset: 1px; }
-/* the stage keeps one size whatever the view, so a switch never moves the page */
+.sp-seg button[aria-pressed="true"] { color: var(--case-ink); }
+.sp-seg button:hover { color: var(--case-ink); }
+.sp-seg button:focus-visible { outline: 2px solid var(--case-blue); outline-offset: 1px; }
+/* Mac + iPhone together (folio .clip__stage): the MacBook, with the iPhone standing in
+   front of its bottom-right corner. Sizes are % of the stage so the pair scales as one,
+   and the stage keeps one height whatever the view, so switching never shifts the page. */
 .sp-stage { position: relative; width: 90%; aspect-ratio: 1 / .5525; }
-/* layouts only: app.js morphs between them with FLIP (translate + one uniform scale,
-   a critically damped spring) so both devices stay the same elements all the way */
-.sp-stage .sp-dev { position: absolute; bottom: 0; transform-origin: 0 0; }
+.sp-stage .sp-dev {
+  position: absolute; bottom: 0;
+  transition: opacity .35s ease, transform .5s var(--ease-out);
+  /* a view switch changes left/width; app.js moves the device there with a
+     transform (FLIP) so the move is compositor-only */
+}
+.sp-stage .sp-dev:hover { transform: none; }
 .sp-stage .sp-mac { left: 4%; width: 84%; }
 .sp-stage .sp-ip { left: 77%; width: 19%; z-index: 2; }
-.sp-stage .sp-dev:hover { transform: translateY(-3px); }
-/* Mac only: the MacBook glides to the centre, the iPhone shrinks into the corner and fades */
+/* Mac only: the MacBook slides to centre, the iPhone steps away */
 [data-view="mac"] .sp-stage .sp-mac { left: 8%; }
-[data-view="mac"] .sp-stage .sp-ip { left: 82%; width: 17.1%; opacity: 0; pointer-events: none; }
-/* iPhone only: the phone grows to the stage height in the centre, the MacBook shrinks
-   (never below .9) towards the centre and fades away */
-[data-view="iphone"] .sp-stage .sp-mac { left: 12.2%; width: 75.6%; opacity: 0; pointer-events: none; }
+[data-view="mac"] .sp-stage .sp-ip { opacity: 0; transform: translateX(24%); pointer-events: none; }
+/* iPhone only: the phone grows to the stage height, the MacBook fades back */
+[data-view="iphone"] .sp-stage .sp-mac { opacity: 0; transform: scale(.94); pointer-events: none; }
 [data-view="iphone"] .sp-stage .sp-ip { left: 36.3%; width: 27.4%; }
 /* iPhone 16 bezel: screen 1179×2556 in a 1359×2736 frame, clipped to its own corners */
 .sp-ips {
@@ -2671,34 +2688,42 @@ body:has(.about-bare) { background: #fff; padding: 0; }
           mask: url("/assets/mask-iphone16-screen.png") 0 0 / 100% 100% no-repeat;
 }
 .sp-ips img { object-fit: cover; }
-/* the screen is a stack: the new picture fades in on top of the old one (app.js) */
-.sp-devs .sp-win img, .sp-ips img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-/* the screens: plain words, the current one underlined */
-.sp-scenes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; padding: 0 16px; }
-.sp-scenes button {
-  padding: 4px 0; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer;
-  font: 300 13px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .02em; color: #8a8a8a;
-  transition: color .2s ease, border-color .2s ease; -webkit-tap-highlight-color: transparent;
+/* the two stacked shots of a screen (folio .studio__shot) */
+.sp-devs .sp-win img, .sp-ips img {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity .3s var(--ease-out);
 }
-.sp-scenes button:hover { color: #111; }
-.sp-scenes button[aria-pressed="true"] { color: #111; border-bottom-color: currentColor; }
-.sp-scenes button:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+.sp-devs .sp-win img.is-on, .sp-ips img.is-on { opacity: 1; }
+/* the screens to try (folio .studio-try / .studio-chip) */
+.sp-scenes {
+  display: inline-flex; padding: 2px; gap: 0; border-radius: 999px;
+  background: var(--seg-bg, rgba(0,0,0,.06)); max-width: calc(100% - 24px);
+  overflow-x: auto; scrollbar-width: none;
+}
+.sp-scenes::-webkit-scrollbar { display: none; }
+.sp-scenes button {
+  position: relative; flex: none; min-width: 64px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none;
+  font: 500 13px/1 var(--sans); color: var(--case-muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.sp-scenes button::before { content: ""; position: absolute; inset: -8px 0; }   /* 44pt hit area on a 28pt control */
+.sp-scenes button:hover { color: var(--case-ink); }
+.sp-scenes button[aria-pressed="true"] { color: var(--case-ink); background: var(--seg-thumb, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
+.sp-scenes button:active { transform: scale(.96); }
+.sp-scenes button:focus-visible { outline: 2px solid var(--case-blue); outline-offset: 1px; }
 @media (max-width: 600px) {
-  /* a taller stage on phones, so the iPhone on its own isn't tiny */
+  /* a taller stage on phones, so the iPhone on its own isn't tiny (layout only) */
   .sp-devs { gap: 14px; padding: 16px 0 14px; }
   .sp-stage { width: 94%; aspect-ratio: 4 / 3; }
   .sp-stage .sp-mac { left: 1%; width: 80%; }
   .sp-stage .sp-ip { left: 73%; width: 25%; }
   [data-view="mac"] .sp-stage .sp-mac { left: 3%; width: 94%; }
-  [data-view="mac"] .sp-stage .sp-ip { left: 78%; width: 22.5%; }
-  [data-view="iphone"] .sp-stage .sp-mac { left: 14%; width: 72%; }
   [data-view="iphone"] .sp-stage .sp-ip { left: 31.4%; width: 37.2%; }
-  .sp-seg button { min-width: 58px; padding: 0 10px; }
-  .sp-scenes { gap: 2px 16px; }
+  .sp-seg button { min-width: 56px; padding: 0 10px; }
+  .sp-scenes button { min-width: 0; padding: 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sp-seg.is-ready .sp-seg-thumb, .sp-stage .sp-dev { transition: none; }
-  .sp-stage .sp-dev:hover { transform: none; }
+  .sp-stage .sp-dev, .sp-seg-thumb, .sp-devs .sp-win img, .sp-ips img, .sp-scenes button { transition: none; }
 }
 /* full-screen spreads: the switcher fills the column and the stage fits its height */
 @media (min-width: 901px) and (min-height: 600px) {
