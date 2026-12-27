@@ -65,28 +65,23 @@
   .fn-sub { max-width: 360px; text-align: right; }
   .fn-hero { font-size: 56px; font-weight: 700; letter-spacing: -0.04em; line-height: 0.9; }
   .fn-hero-l { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
-  .fn { list-style: none; display: flex; flex-direction: column; }
-  .fn-step { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 4px 20px; align-items: center; padding: 6px 0; border-radius: 10px; }
-  .fn-name { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
-  .fn-no { font-size: 12px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; width: 14px; flex: none; }
-  .fn-name b { font-size: 15px; font-weight: 700; display: block; }
-  .fn-name small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
-  .fn-barrow { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .fn-track { position: relative; flex: 1; height: 28px; }
-  .fn-bar { position: absolute; left: 0; top: 2px; bottom: 2px; min-width: 3px; border-radius: 0 4px 4px 0; transition: width 0.6s cubic-bezier(.2,.8,.2,1); }
-  .fn-ghost { position: absolute; left: 0; top: 2px; bottom: 2px; background: var(--track); border-radius: 0 4px 4px 0; }
-  .fn-val { flex: none; width: 76px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-align: right; font-variant-numeric: tabular-nums; }
-  .fn-step.is-missing .fn-ghost { background: repeating-linear-gradient(135deg, #f4f4f4 0 6px, #e6e6e6 6px 7px); }
-  .fn-step.is-missing .fn-val { font-size: 13px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
-  .fn-miss { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: #4a4a4a;
-             background: #fff; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
-  /* the drop-off line between two steps */
-  .fn-gap { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 0 20px; }
-  .fn-gap > span { grid-column: 2; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2);
-                 padding: 2px 0 2px 2px; border-left: 1px solid #d6d6d6; margin-left: 1px; padding-left: 12px; min-height: 26px; }
-  .fn-gap b { color: var(--ink); font-weight: 700; }
-  .fn-gap .drop { color: var(--ink-2); }
-  .fn-legend { margin-top: 18px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+  /* the funnel: one silhouette, height at each step proportional to its count */
+  .fn { position: relative; width: 100%; margin-top: 8px; }
+  .fn svg { position: absolute; left: 0; display: block; overflow: visible; }
+  .fn-seg { cursor: default; outline: none; }
+  .fn-seg path { transition: opacity 0.15s ease; }
+  .fn-seg:hover path, .fn-seg:focus-visible path { opacity: 0.82; }
+  .fn-seg:focus-visible path { stroke: #0a84ff; stroke-width: 2; }
+  .fn-seg.is-missing path { stroke: #b9b9b9; stroke-width: 1; stroke-dasharray: 4 3; }
+  .fn-lab { position: absolute; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+  .fn-k { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .fn-k i { font-style: normal; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .fn-n { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+  .fn-p { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+  .fn-p b { color: var(--ink); font-weight: 700; }
+  .fn-lab.is-missing .fn-n { font-size: 15px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; line-height: 1.6; }
+  .fn-drop { position: absolute; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+  .fn-legend { margin-top: 14px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
   .fn-legend i { display: inline-block; width: 18px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
 
   /* ---- trend (line) ---- */
@@ -144,15 +139,11 @@
     .st-cols { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
-    .fn-step, .fn-gap { grid-template-columns: 1fr; }
-    .fn-gap > span { grid-column: 1; }
-    .fn-val { width: 56px; font-size: 17px; }
-    .fn-sub { max-width: 360px; text-align: right; }
-  .fn-hero { font-size: 48px; }
+    .fn-sub { text-align: left; }
+    .fn-hero { font-size: 48px; }
     .st-tile-v { font-size: 28px; }
     .st-card { padding: 18px 16px; }
   }
-  @media (prefers-reduced-motion: reduce) { .fn-bar { transition: none; } }
 </style>
 </head>
 <body>
@@ -192,10 +183,9 @@
             </div>
             <p class="st-asof fn-sub" id="fn-sub"></p>
           </div>
-          <ol class="fn" id="funnel"></ol>
+          <div class="fn" id="funnel" role="group" aria-label="Funnel from a visit to a download. Tab through the steps for details."></div>
           <div class="fn-legend" aria-hidden="true">
-            <span><i style="background:var(--s1)"></i>counted</span>
-            <span><i style="background:var(--track)"></i>dropped off before this step</span>
+            <span><i style="background:linear-gradient(90deg,var(--s1) 0 33%,var(--s2) 33% 66%,var(--s4) 66%)"></i>counted, darker = earlier step</span>
             <span><i style="background:repeating-linear-gradient(135deg,#f4f4f4 0 3px,#d6d6d6 3px 4px)"></i>not tracked yet</span>
           </div>
           <details class="tv"><summary>Show the funnel as a table</summary><div id="fn-table"></div></details>
@@ -405,33 +395,28 @@
       { name: "Clicked Download", src: "not tracked yet", n: null, missing: true },
       { name: "Downloaded", src: "GitHub · DMG downloads" + (g && !dl.exact ? " · all time" : ""), n: g ? dl.n : null, apples: g && !dl.exact }
     ];
-    var top = steps[0].n || 0, colors = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
-    var html = "", prev = null;
+    var top = steps[0].n || 0, prev = null;
     steps.forEach(function (s, i) {
-      if (i) {
-        var gap = "";
-        if (s.missing) gap = "the click isn’t counted yet, so step 2 is compared with step 4";
-        else if (s.apples) gap = "not comparable: the downloads are all time, the visits are the last " + days + " days";
-        else if (prev && prev.n != null && s.n != null && prev.n > 0) {
-          var through = pct(s.n, prev.n), lost = Math.max(0, prev.n - s.n);
-          gap = "<b>" + through + "%</b> " + (i === 3 && steps[2].missing ? "of step 2 went on to download" : "went on") + (lost ? ' <span class="drop">· ' + fmt(lost) + " dropped off</span>" : "");
-        } else gap = "—";
-        html += '<li class="fn-gap" aria-hidden="true"><span>↓ ' + gap + "</span></li>";
-      }
-      var w = s.n != null && top ? Math.min(100, s.n / top * 100) : 0, ofAll = s.n != null && top && !s.apples ? pct(s.n, top) : null;
-      var tip = s.missing ? "<b>Not tracked</b><br><span>Needs a Download-click event on the site</span>"
-        : "<b>" + (s.n == null ? "—" : fmt(s.n)) + "</b> " + esc(s.name.toLowerCase()) + (ofAll != null && i ? "<br><span>" + ofAll + "% of visitors</span>" : "") + "<br><span>" + esc(s.src) + "</span>";
-      var label = s.name + ": " + (s.missing ? "not tracked yet" : s.n == null ? "no data" : fmt(s.n) + (ofAll != null && i ? ", " + ofAll + "% of visitors" : ""));
-      html += '<li class="fn-step' + (s.missing ? " is-missing" : "") + '" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(label) + '">'
-        + '<div class="fn-name"><span class="fn-no">' + (i + 1) + "</span><span><b>" + esc(s.name) + "</b><small>" + esc(s.src) + "</small></span></div>"
-        + '<div class="fn-barrow"><div class="fn-track">'
-        + '<div class="fn-ghost" style="width:' + (s.missing ? (prev && prev.n != null && top ? Math.min(100, prev.n / top * 100) : 100) : (prev && prev.n != null && top ? Math.min(100, prev.n / top * 100) : 100)) + '%"></div>'
-        + (s.missing ? '<span class="fn-miss">Not tracked yet</span>' : '<div class="fn-bar" style="width:' + w + "%;background:" + (s.apples ? "repeating-linear-gradient(135deg,var(--s4) 0 5px,#b3b3b3 5px 7px)" : colors[i]) + '"></div>')
-        + '</div><div class="fn-val">' + (s.missing ? "?" : s.n == null ? "—" : compact(s.n)) + "</div></div></li>";
+      s.prev = prev;
+      s.ofAll = s.n != null && top && !s.apples ? pct(s.n, top) : null;
+      s.through = prev && prev.n && s.n != null && !s.apples ? pct(s.n, prev.n) : null;
+      s.lost = prev && prev.n != null && s.n != null && !s.apples ? Math.max(0, prev.n - s.n) : null;
+      // the line under the count: what share went on
+      s.went = i === 0 ? (s.n != null ? "<b>100%</b> of visitors" : "needs Umami")
+        : s.missing ? "needs a click event"
+        : s.apples ? "all time · not comparable"
+        : s.through != null ? "<b>" + s.through + "%</b> of step " + (i === 3 ? "2" : i) + " went on" : s.n == null && i < 3 ? "needs Umami" : "—";
+      // the quiet note where a step begins: who dropped off
+      s.drop = !i ? "" : s.missing ? "click not counted yet"
+        : s.lost != null ? "↘ " + fmt(s.lost) + " dropped off" + (i === 3 ? " after step 2" : "") : "";
+      s.tip = s.missing ? "<b>Not tracked</b><br><span>Needs a Download-click event on the site</span>"
+        : "<b>" + (s.n == null ? "—" : fmt(s.n)) + "</b> " + esc(s.name.toLowerCase())
+          + (s.ofAll != null && i ? "<br><span>" + s.ofAll + "% of visitors" + (s.lost ? " · " + fmt(s.lost) + " dropped off" : "") + "</span>" : "")
+          + "<br><span>" + esc(s.src) + "</span>";
+      s.label = s.name + ": " + (s.missing ? "not tracked yet" : s.n == null ? "no data" : fmt(s.n) + (s.ofAll != null && i ? ", " + s.ofAll + "% of visitors" : "") + (s.lost ? ", " + fmt(s.lost) + " dropped off" : ""));
       if (!s.missing) prev = s;
     });
-    $("funnel").innerHTML = html;
-
+    fnSteps = steps; fnW = 0; drawFunnel();
     var conv = steps[3].n != null && top && !steps[3].apples ? pct(steps[3].n, top) : null;
     $("fn-hero").textContent = conv == null ? "—" : conv + "%";
     $("fn-hero-l").textContent = conv == null ? (v ? "visitor → download needs downloads for the same period" : "of visitors downloaded an app (needs Umami)") : "of visitors downloaded an app";
@@ -444,6 +429,74 @@
           + "</td><td class=r>" + (s.n != null && top && !s.apples ? pct(s.n, top) + "%" : "—") + "</td><td class=r>" + (i && p && p.n && s.n != null && !s.apples ? pct(s.n, p.n) + "%" : "—") + "</td></tr>";
       }).join("") + "</tbody></table>";
   }
+
+  // monotone cubic (Fritsch–Carlson): a smooth edge that never bulges past its neighbours
+  function monotone(xs, ys) {
+    var n = xs.length, d = [], m = [], i;
+    for (i = 0; i < n - 1; i++) d[i] = (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]);
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (i = 0; i < n - 1; i++) {
+      if (!d[i]) { m[i] = m[i + 1] = 0; continue; }
+      var a = m[i] / d[i], b = m[i + 1] / d[i], q = a * a + b * b;
+      if (q > 9) { var t = 3 / Math.sqrt(q); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+    }
+    return function (x) {
+      var k = 0; while (k < n - 2 && x > xs[k + 1]) k++;
+      var h = xs[k + 1] - xs[k], t = Math.max(0, Math.min(1, (x - xs[k]) / h)), t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[k] + (t3 - 2 * t2 + t) * h * m[k] + (-2 * t3 + 3 * t2) * ys[k + 1] + (t3 - t2) * h * m[k + 1];
+    };
+  }
+  var fnSteps = null, fnW = 0;
+  function drawFunnel() {
+    var box = $("funnel"), S = fnSteps; if (!S || !box) return;
+    var W = box.clientWidth; if (!W) return; fnW = W;
+    var vertical = W < 600, top = S[0].n, known = top > 0;
+    // height of each step as a share of the mouth; unknown visits draw a neutral placeholder shape
+    var PH = [1, 0.5, null, 0.24], MIN = 0.12, MOUTH = 0.86;
+    var r = S.map(function (s, i) {
+      if (s.missing) return null;
+      if (!known || s.n == null) return PH[i];
+      return Math.max(MIN, Math.min(1, s.n / top));
+    });
+    var L = vertical ? 4 * 124 : W, D = vertical ? Math.min(220, Math.round(W * 0.42)) : 250; // length along the flow, depth across it
+    var seg = L / 4, xs = [0], ys = [D];
+    r.forEach(function (v, i) { if (v != null) { xs.push(seg * (i + 0.5)); ys.push(D * MOUTH * v); } });
+    xs.push(L); ys.push(ys[ys.length - 1] * 0.9);
+    var f = monotone(xs, ys), band = vertical ? 0 : 86, mid = D / 2;
+    var fills = ["var(--s1)", "var(--s2)", "url(#fnHatch)", "var(--s4)"];
+    // a point along the flow (u) and across it (w) -> svg x,y
+    function P(u, w) { return vertical ? (mid + w).toFixed(1) + "," + u.toFixed(1) : u.toFixed(1) + "," + (mid + w).toFixed(1); }
+    var paths = S.map(function (s, i) {
+      var u0 = seg * i + (i ? 1.5 : 0), u1 = seg * (i + 1) - (i < 3 ? 1.5 : 0), N = 28, edge = [], back = [];
+      for (var k = 0; k <= N; k++) { var u = u0 + (u1 - u0) * k / N, h = f(u) / 2; edge.push(P(u, -h)); back.unshift(P(u, h)); }
+      var fill = !known && !s.missing ? "var(--track)" : s.apples ? "url(#fnHatchDark)" : fills[i];
+      return '<g class="fn-seg' + (s.missing ? " is-missing" : "") + '" tabindex="0" role="img" aria-label="' + esc(s.label) + '" data-tip="' + esc(s.tip) + '">'
+        + '<path d="M' + edge.join(" L") + " L" + back.join(" L") + 'Z" fill="' + fill + '"/></g>';
+    }).join("");
+    var defs = '<defs><pattern id="fnHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#f3f3f3"/><rect width="1.5" height="7" fill="#c9c9c9"/></pattern>'
+      + '<pattern id="fnHatchDark" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--s4)"/><rect width="2" height="7" fill="#b5b5b5"/></pattern></defs>';
+    var svgW = vertical ? D : W, svgH = vertical ? L : D;
+    var html = '<svg width="' + svgW + '" height="' + svgH + '" viewBox="0 0 ' + svgW + " " + svgH + '" style="top:' + band + 'px" aria-hidden="false">' + defs + paths + "</svg>";
+    // labels outside the shape: alternate above / below (or all to the right when the funnel stands up)
+    S.forEach(function (s, i) {
+      var lab = '<span class="fn-k"><i>' + (i + 1) + "</i>" + esc(s.name) + '</span><b class="fn-n">' + (s.missing ? "Not tracked yet" : s.n == null ? "—" : fmt(s.n)) + '</b><span class="fn-p">' + s.went + "</span>";
+      var cls = "fn-lab" + (s.missing ? " is-missing" : ""), u0 = seg * i, pad = i ? 14 : 0;
+      if (vertical) {
+        var lx = D + 18;
+        html += '<div class="' + cls + '" style="left:' + lx + "px;top:" + (u0 + seg / 2) + 'px;transform:translateY(-50%)">' + lab + "</div>";
+        if (s.drop) html += '<div class="fn-drop" style="left:' + lx + "px;top:" + u0 + 'px;transform:translateY(-50%)">' + s.drop + "</div>";
+        return;
+      }
+      var edgeH = f(u0 + pad + 4) / 2, above = i % 2 === 0;
+      var topY = band + mid - edgeH, botY = band + mid + edgeH;
+      html += '<div class="' + cls + '" style="left:' + (u0 + pad) + "px;max-width:" + (seg - 20) + "px;" + (above ? "top:" + (topY - 10) + "px;transform:translateY(-100%)" : "top:" + (botY + 10) + "px") + '">' + lab + "</div>";
+      if (s.drop) html += '<div class="fn-drop" style="left:' + (u0 + pad) + "px;" + (above ? "top:" + (botY + 8) + "px" : "top:" + (topY - 8) + "px;transform:translateY(-100%)") + '">' + s.drop + "</div>";
+    });
+    box.style.height = (vertical ? L : D + band + 28) + "px";
+    box.innerHTML = html;
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { var w = $("funnel").clientWidth; if (w && Math.abs(w - fnW) > 2) drawFunnel(); }).observe($("funnel"));
 
   function niceTop(v) { if (v <= 5) return 5; var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
   function trend(v) {
