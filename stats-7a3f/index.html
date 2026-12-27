@@ -11,47 +11,139 @@
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=5" />
 <link rel="stylesheet" href="/styles.css?v=68" />
 <style>
-  /* page-specific, built on the site's design tokens */
-  .stats { width: 100%; max-width: 1080px; margin-inline: auto; }
-  .stats-head { display: flex; align-items: baseline; justify-content: space-between;
-                flex-wrap: wrap; gap: 10px; }
-  .stats-asof { font-size: 13px; color: var(--muted); }
-
-  .stats-total {
-    margin-top: 26px; padding: 30px 32px; border-radius: 20px;
-    background: var(--fg); color: #fff;
-    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  /* Page-only styles on the site's tokens. The site is light-only, so this page is too.
+     --ink-2 replaces --muted (#9a9a9a, 2.8:1) for small text so it clears 4.5:1 on white. */
+  .st {
+    --ink: var(--fg); --ink-2: #6e6e73; --hair: rgba(0,0,0,0.08); --grid: #ececec;
+    --track: #f2f2f2; --card-bg: #f7f7f8;
+    /* funnel steps: one ink ramp, dark -> light, lightest still > 3:1 on white */
+    --s1: #111111; --s2: #3d3d3d; --s3: #666666; --s4: #8a8a8a;
+    --up: #1a7f37; --down: #c4161c;
+    width: 100%; max-width: 1080px; margin-inline: auto;
+    display: flex; flex-direction: column; gap: 16px;
   }
-  .stats-total .n { font-size: 60px; font-weight: 700; letter-spacing: -0.04em; line-height: 0.9; }
-  .stats-total .l { margin-top: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em;
-                    text-transform: uppercase; color: rgba(255,255,255,0.55); }
-  .stats-total .badge { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.85);
-                    border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; padding: 7px 14px; white-space: nowrap; }
+  .st-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; margin-bottom: 10px; }
+  .st-asof { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
 
-  .stats-apps { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
-  .scard { background: #f7f7f8; border: 1px solid rgba(0,0,0,0.06); border-radius: 18px; padding: 22px 24px; }
-  .scard-row { display: flex; align-items: center; gap: 18px; }
-  .scard-row img { width: 50px; height: 50px; border-radius: 12px;
-                   filter: drop-shadow(0 6px 14px rgba(0,0,0,0.14)); }
-  .scard-name { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
-  .scard-cat { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
-               text-transform: uppercase; color: var(--muted); }
-  .scard-n { margin-left: auto; text-align: right; }
-  .scard-n b { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; }
-  .scard-n span { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
-                  text-transform: uppercase; color: var(--muted); margin-top: 2px; }
-  .scard-vers { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(0,0,0,0.07);
-                display: flex; flex-wrap: wrap; gap: 8px; }
-  .scard-vers .v { font-size: 12px; color: var(--muted); background: #fff;
-                   border: 1px solid rgba(0,0,0,0.08); border-radius: 8px; padding: 5px 10px; }
-  .scard-vers .v b { color: var(--fg); font-weight: 700; }
+  /* filter row: one row, above everything it scopes */
+  .st-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .st-seg { display: inline-flex; background: #ededed; border-radius: 999px; padding: 3px; }
+  .st-seg button { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: none; border: 0;
+                border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .st-seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  .st-seg button:focus-visible, .st-btn:focus-visible, .st [tabindex]:focus-visible, .st summary:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
+  .st-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: #ededed; border: 0;
+            border-radius: 999px; padding: 10px 16px; cursor: pointer; }
+  .st-btn.dark { background: var(--ink); color: #fff; }
+  .st-btn.link { background: none; padding: 0; font-size: inherit; font-weight: 500; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
 
-  .stats-foot { margin-top: 26px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .stats-foot .rate { font-size: 12px; color: var(--muted); }
-  .stats-note { margin-top: 20px; font-size: 12.5px; line-height: 1.55; color: var(--muted); max-width: 720px; }
-  #stats-err { display: none; margin-top: 20px; padding: 16px 18px; border-radius: 14px;
-               background: #fdecec; border: 1px solid #f3c2c2; color: #a12a2a; font-size: 13px; }
-  .pill.mini { padding: 10px 20px; font-size: 14px; cursor: pointer; border: none; }
+  .st-banner { font-size: 13px; line-height: 1.5; color: var(--ink); background: var(--card-bg); border: 1px solid var(--hair);
+               border-radius: 14px; padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .st-banner b { font-weight: 700; }
+  .st-banner.err { background: #fdecec; border-color: #f3c2c2; color: #8a1c1c; }
+  .st-connect { display: flex; gap: 8px; flex: 1 1 320px; }
+  .st-connect input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 9px 12px; border-radius: 10px;
+                      border: 1px solid rgba(0,0,0,0.15); background: #fff; }
+
+  /* stat tiles */
+  .st-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .st-tile { background: var(--card-bg); border: 1px solid var(--hair); border-radius: 18px; padding: 18px 20px; min-width: 0; }
+  .st-tile-l { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .st-tile-v { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin-top: 8px; }
+  .st-tile-d { margin-top: 6px; font-size: 12.5px; color: var(--ink-2); min-height: 1.3em; }
+  .st-tile-d .up { color: var(--up); font-weight: 700; }
+  .st-tile-d .down { color: var(--down); font-weight: 700; }
+
+  .st-card { background: #fff; border: 1px solid var(--hair); border-radius: 18px; padding: 22px 24px; min-width: 0; }
+  .st-card-h { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 18px; }
+  .st-card-h h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .st-card-h p { font-size: 12.5px; color: var(--ink-2); }
+  .is-loading .st-card, .is-loading .st-tile { opacity: 0.55; transition: opacity 0.2s ease; }
+
+  /* ---- funnel ---- */
+  .fn-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .fn-sub { max-width: 360px; text-align: right; }
+  .fn-hero { font-size: 56px; font-weight: 700; letter-spacing: -0.04em; line-height: 0.9; }
+  .fn-hero-l { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+  /* the funnel: one silhouette, height at each step proportional to its count */
+  .fn { position: relative; width: 100%; margin-top: 8px; }
+  .fn svg { position: absolute; left: 0; display: block; overflow: visible; }
+  .fn-seg { cursor: default; outline: none; }
+  .fn-seg path { transition: opacity 0.15s ease; }
+  .fn-seg:hover path, .fn-seg:focus-visible path { opacity: 0.82; }
+  .fn-seg:focus-visible path { stroke: #0a84ff; stroke-width: 2; }
+  .fn-seg.is-missing path { stroke: #b9b9b9; stroke-width: 1; stroke-dasharray: 4 3; }
+  .fn-lab { position: absolute; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+  .fn-k { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .fn-k i { font-style: normal; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .fn-n { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+  .fn-p { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+  .fn-p b { color: var(--ink); font-weight: 700; }
+  .fn-lab.is-missing .fn-n { font-size: 15px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; line-height: 1.6; }
+  .fn-drop { position: absolute; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+  .fn-legend { margin-top: 14px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+  .fn-legend i { display: inline-block; width: 18px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+
+  /* ---- trend (line) ---- */
+  .lc { position: relative; touch-action: pan-y; }
+  .lc svg { display: block; width: 100%; height: 220px; overflow: visible; }
+  .lc .grid line { stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .lc .base { stroke: #c2c2c2; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .lc-area { fill: var(--s1); opacity: 0.07; }
+  .lc-line { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .lc-cross { stroke: #b8b8b8; stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0; }
+  .lc.is-hover .lc-cross { opacity: 1; }
+  .lc-axis { position: relative; height: 18px; margin-top: 6px; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .lc-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .lc-y { position: absolute; left: 0; font-size: 11px; color: var(--ink-2); transform: translateY(-50%); font-variant-numeric: tabular-nums; }
+  .lc-plot { position: relative; margin-left: 34px; }
+  .lc-dot, .lc-end { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--s1);
+                     box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+  .lc-dot { opacity: 0; }
+  .lc.is-hover .lc-dot { opacity: 1; }
+
+  /* ---- bar lists (pages, sources, apps) ---- */
+  .st-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .bl { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .bl li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n v" "b b"; gap: 5px 10px; font-size: 13px; border-radius: 6px; }
+  .bl .n { grid-area: n; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+  .bl .n img { width: 18px; height: 18px; border-radius: 5px; flex: none; }
+  .bl .v { grid-area: v; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bl .b { grid-area: b; height: 8px; background: var(--track); border-radius: 0 4px 4px 0; }
+  .bl .b i { display: block; height: 100%; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bl .sub { color: var(--ink-2); }
+  .empty { font-size: 13px; color: var(--ink-2); padding: 4px 0; line-height: 1.5; }
+
+  /* table views (every chart's numbers without hovering) */
+  .tv { margin-top: 16px; font-size: 12.5px; }
+  .tv summary { cursor: pointer; color: var(--ink-2); font-weight: 600; width: max-content; }
+  .tv table { margin-top: 10px; border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  .tv th, .tv td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--hair); }
+  .tv th { color: var(--ink-2); font-weight: 600; }
+  .tv td.r, .tv th.r { text-align: right; }
+  .tv-scroll { max-height: 260px; overflow: auto; }
+
+  /* one shared tooltip: value first, label after */
+  .tip { position: fixed; z-index: 50; pointer-events: none; background: rgba(17,17,17,0.94); color: #fff; font-size: 12px; line-height: 1.4;
+         padding: 7px 10px; border-radius: 8px; max-width: 260px; opacity: 0; transition: opacity 0.12s ease; }
+  .tip.on { opacity: 1; }
+  .tip b { font-size: 14px; }
+  .tip span { color: rgba(255,255,255,0.72); }
+  [data-tip]:hover, [data-tip]:focus-visible { background: rgba(0,0,0,0.025); }
+
+  .st-note { font-size: 12.5px; line-height: 1.6; color: var(--ink-2); max-width: 760px; }
+  .st-note b { color: var(--ink); }
+
+  @media (max-width: 960px) {
+    .st-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .st-cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .fn-sub { text-align: left; }
+    .fn-hero { font-size: 48px; }
+    .st-tile-v { font-size: 28px; }
+    .st-card { padding: 18px 16px; }
+  }
 </style>
 </head>
 <body>
@@ -62,30 +154,71 @@
     </header>
 
     <main class="project">
-      <div class="stats">
-        <div class="stats-head">
-          <h1 class="project-title">Downloads</h1>
-          <span class="stats-asof" id="asof"></span>
+      <div class="st" id="st">
+        <div class="st-head">
+          <div>
+            <h1 class="project-title">Stats</h1>
+            <p class="st-asof" id="asof" aria-live="polite"></p>
+          </div>
+          <div class="st-filters">
+            <div class="st-seg" role="group" aria-label="Period">
+              <button type="button" data-days="30">30 days</button>
+              <button type="button" data-days="90">90 days</button>
+              <button type="button" data-days="0">All time</button>
+            </div>
+            <button class="st-btn" id="refresh" type="button">↻ Refresh</button>
+          </div>
         </div>
 
-        <div id="stats-err"></div>
+        <div id="banner"></div>
 
-        <div class="stats-total">
-          <div><div class="n" id="grand">—</div><div class="l">Total downloads</div></div>
-          <div class="badge">live · GitHub Releases</div>
+        <section class="st-tiles" aria-label="Headline numbers" id="tiles"></section>
+
+        <section class="st-card" aria-labelledby="fn-title">
+          <div class="fn-top">
+            <div>
+              <div class="st-card-h" style="margin-bottom:10px"><h2 id="fn-title">From a visit to a download</h2></div>
+              <div class="fn-hero" id="fn-hero">—</div>
+              <div class="fn-hero-l" id="fn-hero-l">of visitors downloaded an app</div>
+            </div>
+            <p class="st-asof fn-sub" id="fn-sub"></p>
+          </div>
+          <div class="fn" id="funnel" role="group" aria-label="Funnel from a visit to a download. Tab through the steps for details."></div>
+          <div class="fn-legend" aria-hidden="true">
+            <span><i style="background:linear-gradient(90deg,var(--s1) 0 33%,var(--s2) 33% 66%,var(--s4) 66%)"></i>counted, darker = earlier step</span>
+            <span><i style="background:repeating-linear-gradient(135deg,#f4f4f4 0 3px,#d6d6d6 3px 4px)"></i>not tracked yet</span>
+          </div>
+          <details class="tv"><summary>Show the funnel as a table</summary><div id="fn-table"></div></details>
+        </section>
+
+        <section class="st-card" aria-labelledby="tr-title">
+          <div class="st-card-h"><h2 id="tr-title">Visits per day</h2><p id="tr-sub"></p></div>
+          <div id="trend"></div>
+          <details class="tv"><summary>Show as a table</summary><div class="tv-scroll" id="tr-table"></div></details>
+        </section>
+
+        <div class="st-cols">
+          <section class="st-card" aria-labelledby="pg-title">
+            <div class="st-card-h"><h2 id="pg-title">Top pages</h2><p>page views</p></div>
+            <div id="pages"></div>
+          </section>
+          <section class="st-card" aria-labelledby="src-title">
+            <div class="st-card-h"><h2 id="src-title">Where visitors come from</h2><p>visitors</p></div>
+            <div id="sources"></div>
+          </section>
+          <section class="st-card" aria-labelledby="app-title">
+            <div class="st-card-h"><h2 id="app-title">Downloads by app</h2><p>all time</p></div>
+            <div id="apps"></div>
+            <details class="tv"><summary>By version</summary><div class="tv-scroll" id="vers"></div></details>
+          </section>
         </div>
 
-        <div class="stats-apps" id="apps"></div>
-
-        <div class="stats-foot">
-          <button class="pill mini" id="refresh">↻ Refresh</button>
-          <span class="rate" id="rate"></span>
-        </div>
-
-        <p class="stats-note">
-          Counts are every download of each app's DMG from GitHub Releases, updated live.
-          Downloads from before this was set up aren't included — the tally starts now.
-          Numbers can lag a few minutes and don't de-duplicate repeat downloads from the same person.
+        <p class="st-note">
+          <b>Visits</b> come from Umami (the same account Studio’s Stats tab reads; the key stays in this browser).
+          <b>Downloads</b> are live from GitHub Releases: every DMG download, repeat downloads included, counted since 25 Aug 2026.
+          GitHub only gives running totals, so this page saves one total a day <i>in this browser</i>
+          to work out downloads for 30 or 90 days. Until it has a total from before the period, that step uses the all-time number and says so.
+          <b>Clicked Download</b> isn’t tracked yet, so the funnel jumps from step 2 to step 4.
         </p>
       </div>
     </main>
@@ -96,55 +229,428 @@
     </footer>
   </div>
 
+<div class="tip" id="tip" role="tooltip"></div>
+
 <script>
-(function(){
+(function () {
   var REPO = "02-alt/btbr-website";
+  var UMAMI_SITE = "acc04168-9788-4b72-ac3c-0bc99353c40e", UMAMI_KEY = "btbr_umami_key"; // shared with Studio (same origin)
+  var SNAP_KEY = "btbr_dl_snaps", RANGE_KEY = "btbr_stats_range";
+  var SINCE = new Date("2026-08-25T00:00:00").getTime();   // downloads + this page started counting here
+  // Reed + Cabin are the apps on the site; the others are hidden and fold into one row
   var APPS = {
-    notch:         {name:"All in a notch",        cat:"Notch",             icon:"/assets/notch.png"},
-    encore:        {name:"Encore",            cat:"Game Emulator",     icon:"/assets/encore.png"},
-    reed:          {name:"Reed",              cat:"RSS Reader",        icon:"/assets/rssreader.png"},
-    cabin:          {name:"Cabin",              cat:"Bandcamp Player",   icon:"/assets/cabin.png?v=7"},
-    tidal:         {name:"Tidal Mini Player", cat:"Music Player",      icon:"/assets/tidal.png"}
+    reed:  { name: "Reed",  icon: "/assets/rssreader.png" },
+    cabin: { name: "Cabin", icon: "/assets/cabin.png?v=7" }
   };
-  var ORDER = ["notch","encore","reed","cabin","tidal"];
+  var SHOWN = ["reed", "cabin"], HIDDEN = ["notch", "encore", "tidal", "yoin"];
+  var DEMO = /[?&]demo\b/.test(location.search);
 
-  load();
+  var $ = function (id) { return document.getElementById(id); };
+  var qd = /[?&]days=(\d+)/.exec(location.search);   // ?days=0|30|90 opens on that period
+  var days = +(qd ? qd[1] : localStorage.getItem(RANGE_KEY) || 30); if ([0, 30, 90].indexOf(days) < 0) days = 30;
+  var memo = {}, last = null;
 
-  function fmt(n){ return n.toLocaleString("en-US"); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function fmt(n) { return (+n || 0).toLocaleString("en-GB"); }
+  function compact(n) { n = +n || 0; return n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "K" : fmt(n); }
+  function pct(a, b) { if (!b) return null; var p = a / b * 100; return p >= 10 ? Math.round(p) : Math.round(p * 10) / 10; }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function dateLabel(k, opts) { return new Date(k + "T12:00:00").toLocaleDateString("en-GB", opts || { day: "numeric", month: "short" }); }
+  function hasKey() { return !!(localStorage.getItem(UMAMI_KEY) || "").trim(); }
+  function range() { var end = Date.now(); return { startAt: days ? end - days * 864e5 : SINCE, endAt: end }; }
+  function spanDays() { var r = range(); return Math.max(1, Math.round((r.endAt - r.startAt) / 864e5)); }
+  var TZ = (function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) { return "UTC"; } })();
 
-  async function load(){
-    var errEl=document.getElementById("stats-err"); errEl.style.display="none";
-    try{
-      var res=await fetch("https://api.github.com/repos/"+REPO+"/releases?per_page=100",
-                          {headers:{"Accept":"application/vnd.github+json"}});
-      var remain=res.headers.get("x-ratelimit-remaining");
-      if(!res.ok) throw new Error("GitHub API returned "+res.status);
-      var rels=await res.json();
-      var byTag={}; rels.forEach(function(r){ byTag[r.tag_name]=r.assets||[]; });
-
-      var grand=0, html="";
-      ORDER.forEach(function(tag){
-        var app=APPS[tag], assets=byTag[tag]||[];
-        var sum=assets.reduce(function(a,x){return a+(x.download_count||0);},0);
-        grand+=sum;
-        var vers=assets.slice().sort(function(a,b){return b.download_count-a.download_count;})
-          .map(function(x){return '<span class="v"><b>'+fmt(x.download_count)+'</b> · '+x.name.replace(/\.dmg$/,'')+'</span>';}).join("");
-        html+='<div class="scard"><div class="scard-row">'
-             +'<img src="'+app.icon+'" alt=""><div><div class="scard-name">'+app.name+'</div>'
-             +'<div class="scard-cat">'+app.cat+'</div></div>'
-             +'<div class="scard-n"><b>'+fmt(sum)+'</b><span>downloads</span></div></div>'
-             +(vers?'<div class="scard-vers">'+vers+'</div>':'')+'</div>';
+  /* ---------------- data: GitHub ---------------- */
+  function github() {
+    return fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=100", { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) {
+        if (!r.ok) throw new Error("GitHub answered " + r.status + (r.status === 403 ? " (it allows ~60 checks an hour)" : ""));
+        return r.json();
+      }).then(function (rels) {
+        var by = {}, versions = [];
+        rels.forEach(function (rel) {
+          var sum = 0;
+          (rel.assets || []).forEach(function (a) { sum += a.download_count || 0; versions.push({ tag: rel.tag_name, name: a.name.replace(/\.dmg$/, ""), n: a.download_count || 0, at: a.created_at }); });
+          by[rel.tag_name] = sum;
+        });
+        var total = 0; Object.keys(by).forEach(function (k) { total += by[k]; });
+        snapshot(by);
+        return { by: by, total: total, versions: versions };
       });
-      document.getElementById("apps").innerHTML=html;
-      document.getElementById("grand").textContent=fmt(grand);
-      document.getElementById("asof").textContent="as of "+new Date().toLocaleString();
-      document.getElementById("rate").textContent = remain?("· "+remain+" GitHub checks left this hour"):"";
-    }catch(e){
-      errEl.textContent="Couldn't load stats: "+e.message+". (GitHub allows ~60 checks per hour — try again shortly.)";
-      errEl.style.display="block";
+  }
+  // one running total per day, kept in this browser only, so a 30/90-day download count can be worked out later
+  function snaps() { try { return JSON.parse(localStorage.getItem(SNAP_KEY) || "{}"); } catch (e) { return {}; } }
+  function snapshot(by) {
+    var s = snaps(), t = 0; Object.keys(by).forEach(function (k) { t += by[k]; });
+    s[ymd(new Date())] = t;
+    var keys = Object.keys(s).sort(); while (keys.length > 400) delete s[keys.shift()];
+    try { localStorage.setItem(SNAP_KEY, JSON.stringify(s)); } catch (e) {}
+  }
+  // downloads inside the period, or null when no total from before the period is saved yet
+  function downloadsInRange(total) {
+    if (!days) return { n: total, exact: true };
+    var start = ymd(new Date(range().startAt)), s = snaps(), base = null;
+    Object.keys(s).sort().forEach(function (k) { if (k <= start) base = s[k]; });
+    return base == null ? { n: total, exact: false } : { n: Math.max(0, total - base), exact: true };
+  }
+
+  /* ---------------- data: Umami ---------------- */
+  function umami(path, params) {
+    var q = Object.keys(params || {}).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
+    var url = "https://api.umami.is/v1/websites/" + UMAMI_SITE + path + (q ? "?" + q : "");
+    var hit = memo[url]; if (hit && Date.now() - hit.at < 5 * 60e3) return hit.p;
+    // x-umami-api-key, not Authorization: Safari doesn't take Umami's "Allow-Headers: *" to cover Authorization
+    var p = fetch(url, { headers: { "x-umami-api-key": (localStorage.getItem(UMAMI_KEY) || "").trim(), Accept: "application/json" } })
+      .catch(function () { throw new Error("The browser couldn’t reach Umami (a content blocker may be blocking umami.is)."); })
+      .then(function (r) {
+        if (r.status === 401 || r.status === 403) throw new Error("Umami didn’t accept the API key.");
+        if (!r.ok) throw new Error("Umami answered " + r.status + ".");
+        return r.json();
+      });
+    p.catch(function () { delete memo[url]; });
+    memo[url] = { at: Date.now(), p: p };
+    return p;
+  }
+  function visits() {
+    var r = range();
+    var unit = { unit: "day", timezone: TZ };
+    return Promise.all([
+      umami("/stats", Object.assign({ compare: "prev" }, r)),
+      // visitors who saw any /apps/ page ("c." = path contains)
+      umami("/stats", Object.assign({ path: "c./apps/" }, r)).then(function (s) { return s && s.visitors != null ? +s.visitors : null; }, function () { return null; }),
+      umami("/pageviews", Object.assign({}, unit, r)),
+      umami("/metrics", Object.assign({ type: "path", limit: 500 }, r)).catch(function () { return []; }),
+      umami("/metrics", Object.assign({ type: "referrer", limit: 6 }, r)).catch(function () { return []; }),
+      umami("/event-data/values", Object.assign({ eventName: "topic-read", propertyName: "slug" }, r)).catch(function () { return null; })
+    ]).then(function (res) {
+      var st = res[0] || {}, pv = res[2] || {}, paths = res[3] || [], reads = res[5];
+      var opens = 0;
+      paths.forEach(function (p) { var m = /^\/curation\/([^\/]+)\/?$/.exec(p.x || ""); if (m && m[1] !== "topics" && m[1] !== "media") opens += +p.y || 0; });
+      var readN = reads ? reads.reduce(function (a, r) { return a + (+r.total || 0); }, 0) : null;
+      return {
+        visitors: +st.visitors || 0, pageviews: +st.pageviews || 0, visits: +st.visits || 0,
+        cmp: st.comparison || {}, appVisitors: res[1],
+        series: fillDays(pv.sessions || [], pv.pageviews || []),
+        pages: paths.slice().sort(function (a, b) { return (+b.y || 0) - (+a.y || 0); }).slice(0, 7),
+        refs: (res[4] || []).filter(function (r) { return r.x; }),
+        opens: opens, reads: readN
+      };
+    });
+  }
+  function fillDays(sessions, views) {
+    var s = {}, v = {};
+    sessions.forEach(function (r) { s[String(r.x).slice(0, 10)] = +r.y || 0; });
+    views.forEach(function (r) { v[String(r.x).slice(0, 10)] = +r.y || 0; });
+    var n = spanDays(), out = [], d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n + 1);
+    for (var i = 0; i < n; i++) { var k = ymd(d); out.push({ day: k, y: s[k] || 0, pv: v[k] || 0 }); d.setDate(d.getDate() + 1); }
+    return out;
+  }
+  // sample visits for ?demo (and the screenshots): shaped like a small site, clearly labelled on the page
+  function demoVisits() {
+    var n = spanDays(), series = [], d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n + 1);
+    var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var i = 0; i < n; i++) {
+      var wk = d.getDay() === 0 || d.getDay() === 6 ? 0.8 : 1, spike = (i === n - 6 ? 2.6 : i === n - 5 ? 1.7 : 1);
+      var y = Math.round((14 + 10 * (i / n) + rnd() * 9) * wk * spike);
+      series.push({ day: ymd(d), y: y, pv: Math.round(y * (2.1 + rnd() * 0.8)) }); d.setDate(d.getDate() + 1);
+    }
+    var vis = 0, pv = 0; series.forEach(function (p) { vis += p.y; pv += p.pv; });
+    var visitors = Math.round(vis * 0.82);
+    return {
+      visitors: visitors, pageviews: pv, visits: vis, cmp: { visitors: Math.round(visitors * 0.86), pageviews: Math.round(pv * 0.91) },
+      appVisitors: Math.round(visitors * 0.31), series: series,
+      pages: [["/", 0.34], ["/apps/", 0.18], ["/curation/", 0.16], ["/apps/cabin/", 0.11], ["/apps/reed/", 0.07], ["/about/", 0.04], ["/curation/riots/", 0.03]]
+        .map(function (p) { return { x: p[0], y: Math.round(pv * p[1]) }; }),
+      refs: [["news.ycombinator.com", 0.16], ["instagram.com", 0.09], ["google.com", 0.07], ["bandcamp.com", 0.04], ["t.co", 0.02]]
+        .map(function (p) { return { x: p[0], y: Math.round(visitors * p[1]) }; }),
+      opens: Math.round(visitors * 0.42), reads: Math.round(visitors * 0.42 * 0.38)
+    };
+  }
+
+  /* ---------------- render ---------------- */
+  function delta(now, prev) {
+    if (!prev || days === 0) return "";
+    var d = Math.round((now - prev) / prev * 100), up = d >= 0;
+    return '<span class="' + (up ? "up" : "down") + '">' + (up ? "▲ " : "▼ ") + Math.abs(d) + "%</span> vs the " + days + " days before";
+  }
+  function tiles(v, g, dl) {
+    var readPct = v && v.reads != null && v.opens ? pct(v.reads, v.opens) : null;
+    var T = [
+      ["Visitors", v ? compact(v.visitors) : "—", v ? delta(v.visitors, v.cmp.visitors) || "unique, Umami" : "needs Umami"],
+      ["Page views", v ? compact(v.pageviews) : "—", v ? delta(v.pageviews, v.cmp.pageviews) || (v.visits ? (v.pageviews / v.visits).toFixed(1) + " per visit" : "") : "needs Umami"],
+      ["Downloads", g ? compact(dl.n) : "—", g ? (dl.exact ? (days ? "in the last " + days + " days" : "since 25 Aug 2026") : "all time — no total saved from " + days + " days ago yet") : ""],
+      ["Read a topic to the end", readPct == null ? "—" : readPct + "%", v ? (v.reads == null ? "no topic-read events yet" : fmt(v.reads) + " of " + fmt(v.opens) + " topic opens") : "needs Umami"]
+    ];
+    $("tiles").innerHTML = T.map(function (t) {
+      return '<div class="st-tile"><div class="st-tile-l">' + t[0] + '</div><div class="st-tile-v">' + t[1] + '</div><div class="st-tile-d">' + t[2] + "</div></div>";
+    }).join("");
+  }
+
+  function funnel(v, g, dl) {
+    var steps = [
+      { name: "Visited the site", src: "Umami · unique visitors", n: v ? v.visitors : null },
+      { name: "Looked at the apps", src: "Umami · saw an /apps/ page", n: v ? v.appVisitors : null },
+      { name: "Clicked Download", src: "not tracked yet", n: null, missing: true },
+      { name: "Downloaded", src: "GitHub · DMG downloads" + (g && !dl.exact ? " · all time" : ""), n: g ? dl.n : null, apples: g && !dl.exact }
+    ];
+    var top = steps[0].n || 0, prev = null;
+    steps.forEach(function (s, i) {
+      s.prev = prev;
+      s.ofAll = s.n != null && top && !s.apples ? pct(s.n, top) : null;
+      s.through = prev && prev.n && s.n != null && !s.apples ? pct(s.n, prev.n) : null;
+      s.lost = prev && prev.n != null && s.n != null && !s.apples ? Math.max(0, prev.n - s.n) : null;
+      // the line under the count: what share went on
+      s.went = i === 0 ? (s.n != null ? "<b>100%</b> of visitors" : "needs Umami")
+        : s.missing ? "needs a click event"
+        : s.apples ? "all time · not comparable"
+        : s.through != null ? "<b>" + s.through + "%</b> of step " + (i === 3 ? "2" : i) + " went on" : s.n == null && i < 3 ? "needs Umami" : "—";
+      // the quiet note where a step begins: who dropped off
+      s.drop = !i ? "" : s.missing ? "click not counted yet"
+        : s.lost != null ? "↘ " + fmt(s.lost) + " dropped off" + (i === 3 ? " after step 2" : "") : "";
+      s.tip = s.missing ? "<b>Not tracked</b><br><span>Needs a Download-click event on the site</span>"
+        : "<b>" + (s.n == null ? "—" : fmt(s.n)) + "</b> " + esc(s.name.toLowerCase())
+          + (s.ofAll != null && i ? "<br><span>" + s.ofAll + "% of visitors" + (s.lost ? " · " + fmt(s.lost) + " dropped off" : "") + "</span>" : "")
+          + "<br><span>" + esc(s.src) + "</span>";
+      s.label = s.name + ": " + (s.missing ? "not tracked yet" : s.n == null ? "no data" : fmt(s.n) + (s.ofAll != null && i ? ", " + s.ofAll + "% of visitors" : "") + (s.lost ? ", " + fmt(s.lost) + " dropped off" : ""));
+      if (!s.missing) prev = s;
+    });
+    fnSteps = steps; fnW = 0; drawFunnel();
+    var conv = steps[3].n != null && top && !steps[3].apples ? pct(steps[3].n, top) : null;
+    $("fn-hero").textContent = conv == null ? "—" : conv + "%";
+    $("fn-hero-l").textContent = conv == null ? (v ? "visitor → download needs downloads for the same period" : "of visitors downloaded an app (needs Umami)") : "of visitors downloaded an app";
+    $("fn-sub").textContent = (days ? "Last " + days + " days" : "Since 25 Aug 2026") + ". Downloads count every DMG fetch, so one person can count twice.";
+
+    $("fn-table").innerHTML = "<table><thead><tr><th>Step</th><th>Source</th><th class=r>Count</th><th class=r>% of visitors</th><th class=r>% of previous</th></tr></thead><tbody>"
+      + steps.map(function (s, i) {
+        var p = null; for (var j = i - 1; j >= 0; j--) if (!steps[j].missing) { p = steps[j]; break; }
+        return "<tr><td>" + (i + 1) + ". " + esc(s.name) + "</td><td>" + esc(s.src) + "</td><td class=r>" + (s.missing ? "not tracked" : s.n == null ? "—" : fmt(s.n))
+          + "</td><td class=r>" + (s.n != null && top && !s.apples ? pct(s.n, top) + "%" : "—") + "</td><td class=r>" + (i && p && p.n && s.n != null && !s.apples ? pct(s.n, p.n) + "%" : "—") + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+
+  // monotone cubic (Fritsch–Carlson): a smooth edge that never bulges past its neighbours
+  function monotone(xs, ys) {
+    var n = xs.length, d = [], m = [], i;
+    for (i = 0; i < n - 1; i++) d[i] = (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]);
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (i = 0; i < n - 1; i++) {
+      if (!d[i]) { m[i] = m[i + 1] = 0; continue; }
+      var a = m[i] / d[i], b = m[i + 1] / d[i], q = a * a + b * b;
+      if (q > 9) { var t = 3 / Math.sqrt(q); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+    }
+    return function (x) {
+      var k = 0; while (k < n - 2 && x > xs[k + 1]) k++;
+      var h = xs[k + 1] - xs[k], t = Math.max(0, Math.min(1, (x - xs[k]) / h)), t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[k] + (t3 - 2 * t2 + t) * h * m[k] + (-2 * t3 + 3 * t2) * ys[k + 1] + (t3 - t2) * h * m[k + 1];
+    };
+  }
+  var fnSteps = null, fnW = 0;
+  function drawFunnel() {
+    var box = $("funnel"), S = fnSteps; if (!S || !box) return;
+    var W = box.clientWidth; if (!W) return; fnW = W;
+    var vertical = W < 600, top = S[0].n, known = top > 0;
+    // height of each step as a share of the mouth; unknown visits draw a neutral placeholder shape
+    var PH = [1, 0.5, null, 0.24], MIN = 0.12, MOUTH = 0.86;
+    var r = S.map(function (s, i) {
+      if (s.missing) return null;
+      if (!known || s.n == null) return PH[i];
+      return Math.max(MIN, Math.min(1, s.n / top));
+    });
+    var L = vertical ? 4 * 124 : W, D = vertical ? Math.min(220, Math.round(W * 0.42)) : 250; // length along the flow, depth across it
+    var seg = L / 4, xs = [0], ys = [D];
+    r.forEach(function (v, i) { if (v != null) { xs.push(seg * (i + 0.5)); ys.push(D * MOUTH * v); } });
+    xs.push(L); ys.push(ys[ys.length - 1] * 0.9);
+    var f = monotone(xs, ys), band = vertical ? 0 : 86, mid = D / 2;
+    var fills = ["var(--s1)", "var(--s2)", "url(#fnHatch)", "var(--s4)"];
+    // a point along the flow (u) and across it (w) -> svg x,y
+    function P(u, w) { return vertical ? (mid + w).toFixed(1) + "," + u.toFixed(1) : u.toFixed(1) + "," + (mid + w).toFixed(1); }
+    var paths = S.map(function (s, i) {
+      var u0 = seg * i + (i ? 1.5 : 0), u1 = seg * (i + 1) - (i < 3 ? 1.5 : 0), N = 28, edge = [], back = [];
+      for (var k = 0; k <= N; k++) { var u = u0 + (u1 - u0) * k / N, h = f(u) / 2; edge.push(P(u, -h)); back.unshift(P(u, h)); }
+      var fill = !known && !s.missing ? "var(--track)" : s.apples ? "url(#fnHatchDark)" : fills[i];
+      return '<g class="fn-seg' + (s.missing ? " is-missing" : "") + '" tabindex="0" role="img" aria-label="' + esc(s.label) + '" data-tip="' + esc(s.tip) + '">'
+        + '<path d="M' + edge.join(" L") + " L" + back.join(" L") + 'Z" fill="' + fill + '"/></g>';
+    }).join("");
+    var defs = '<defs><pattern id="fnHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#f3f3f3"/><rect width="1.5" height="7" fill="#c9c9c9"/></pattern>'
+      + '<pattern id="fnHatchDark" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--s4)"/><rect width="2" height="7" fill="#b5b5b5"/></pattern></defs>';
+    var svgW = vertical ? D : W, svgH = vertical ? L : D;
+    var html = '<svg width="' + svgW + '" height="' + svgH + '" viewBox="0 0 ' + svgW + " " + svgH + '" style="top:' + band + 'px" aria-hidden="false">' + defs + paths + "</svg>";
+    // labels outside the shape: alternate above / below (or all to the right when the funnel stands up)
+    S.forEach(function (s, i) {
+      var lab = '<span class="fn-k"><i>' + (i + 1) + "</i>" + esc(s.name) + '</span><b class="fn-n">' + (s.missing ? "Not tracked yet" : s.n == null ? "—" : fmt(s.n)) + '</b><span class="fn-p">' + s.went + "</span>";
+      var cls = "fn-lab" + (s.missing ? " is-missing" : ""), u0 = seg * i, pad = i ? 14 : 0;
+      if (vertical) {
+        var lx = D + 18;
+        html += '<div class="' + cls + '" style="left:' + lx + "px;top:" + (u0 + seg / 2) + 'px;transform:translateY(-50%)">' + lab + "</div>";
+        if (s.drop) html += '<div class="fn-drop" style="left:' + lx + "px;top:" + u0 + 'px;transform:translateY(-50%)">' + s.drop + "</div>";
+        return;
+      }
+      var edgeH = f(u0 + pad + 4) / 2, above = i % 2 === 0;
+      var topY = band + mid - edgeH, botY = band + mid + edgeH;
+      html += '<div class="' + cls + '" style="left:' + (u0 + pad) + "px;max-width:" + (seg - 20) + "px;" + (above ? "top:" + (topY - 10) + "px;transform:translateY(-100%)" : "top:" + (botY + 10) + "px") + '">' + lab + "</div>";
+      if (s.drop) html += '<div class="fn-drop" style="left:' + (u0 + pad) + "px;" + (above ? "top:" + (botY + 8) + "px" : "top:" + (topY - 8) + "px;transform:translateY(-100%)") + '">' + s.drop + "</div>";
+    });
+    box.style.height = (vertical ? L : D + band + 28) + "px";
+    box.innerHTML = html;
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { var w = $("funnel").clientWidth; if (w && Math.abs(w - fnW) > 2) drawFunnel(); }).observe($("funnel"));
+
+  function niceTop(v) { if (v <= 5) return 5; var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+  function trend(v) {
+    if (!v) { $("trend").innerHTML = '<p class="empty">Connect Umami above to see visits per day.</p>'; $("tr-sub").textContent = ""; $("tr-table").innerHTML = ""; return; }
+    var S = v.series, n = S.length, max = 0, sum = 0, peak = S[0];
+    S.forEach(function (p) { sum += p.y; if (p.y > max) { max = p.y; peak = p; } });
+    var top = niceTop(max || 1), W = 1000, H = 220;
+    var X = function (i) { return n < 2 ? W / 2 : i / (n - 1) * W; }, Y = function (y) { return H - y / top * H; };
+    var pts = S.map(function (p, i) { return X(i).toFixed(1) + "," + Y(p.y).toFixed(1); }).join(" ");
+    var grid = [0.5, 1].map(function (f) { return '<line x1="0" x2="' + W + '" y1="' + Y(top * f) + '" y2="' + Y(top * f) + '"/>'; }).join("");
+    var ylab = [0, 0.5, 1].map(function (f) { return '<span class="lc-y" style="top:' + (Y(top * f) / H * 100) + '%">' + compact(top * f) + "</span>"; }).join("");
+    var every = Math.ceil(n / 6), ticks = S.map(function (p, i) {
+      if (i % every && i !== n - 1) return ""; if (i !== n - 1 && n - 1 - i < every * 0.6) return "";
+      return '<span style="left:' + (X(i) / W * 100) + '%">' + dateLabel(p.day) + "</span>";
+    }).join("");
+    var lastP = S[n - 1];
+    $("trend").innerHTML = '<div class="lc" tabindex="0" aria-label="Visits per day, line chart. Use left and right arrow keys to step through days."><div style="position:relative"><div style="position:absolute;left:0;top:0;height:220px">' + ylab + "</div>"
+      + '<div class="lc-plot"><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true"><g class="grid">' + grid + '</g><line class="base" x1="0" x2="' + W + '" y1="' + H + '" y2="' + H + '"/>'
+      + '<polygon class="lc-area" points="0,' + H + " " + pts + " " + W + "," + H + '"/><polyline class="lc-line" points="' + pts + '"/>'
+      + '<line class="lc-cross" y1="0" y2="' + H + '" x1="0" x2="0"/></svg>'
+      + '<span class="lc-end" style="left:' + (X(n - 1) / W * 100) + "%;top:" + (Y(lastP.y) / H * 220) + 'px"></span><span class="lc-dot"></span>'
+      + '<div class="lc-axis">' + ticks + "</div></div></div></div>";
+    $("tr-sub").textContent = fmt(sum) + " visits · busiest " + dateLabel(peak.day, { weekday: "short", day: "numeric", month: "short" }) + " (" + fmt(peak.y) + ")";
+    $("tr-table").innerHTML = "<table><thead><tr><th>Day</th><th class=r>Visits</th><th class=r>Page views</th></tr></thead><tbody>"
+      + S.slice().reverse().map(function (p) { return "<tr><td>" + dateLabel(p.day, { weekday: "short", day: "numeric", month: "short" }) + "</td><td class=r>" + fmt(p.y) + "</td><td class=r>" + fmt(p.pv) + "</td></tr>"; }).join("") + "</tbody></table>";
+    wireTrend(S, top);
+  }
+  function wireTrend(S, top) {
+    var el = document.querySelector(".lc"); if (!el) return;
+    var plot = el.querySelector(".lc-plot"), cross = el.querySelector(".lc-cross"), dot = el.querySelector(".lc-dot"), n = S.length, cur = n - 1;
+    function show(i, cx, cy) {
+      cur = i; var fx = n < 2 ? 500 : i / (n - 1) * 1000;
+      cross.setAttribute("x1", fx); cross.setAttribute("x2", fx);
+      dot.style.left = (fx / 10) + "%"; dot.style.top = (220 - S[i].y / top * 220) + "px";
+      el.classList.add("is-hover");
+      var b = plot.getBoundingClientRect();
+      tipShow("<b>" + fmt(S[i].y) + "</b> visits<br><span>" + fmt(S[i].pv) + " page views · " + dateLabel(S[i].day, { weekday: "short", day: "numeric", month: "short" }) + "</span>",
+        cx != null ? cx : b.left + fx / 1000 * b.width, cy != null ? cy : b.top + (220 - S[i].y / top * 220));
+    }
+    el.addEventListener("pointermove", function (e) {
+      var b = plot.getBoundingClientRect(), f = (e.clientX - b.left) / b.width;
+      show(Math.max(0, Math.min(n - 1, Math.round(f * (n - 1)))), e.clientX, e.clientY);
+    });
+    el.addEventListener("pointerleave", function () { el.classList.remove("is-hover"); tipHide(); });
+    el.addEventListener("focus", function () { show(cur); });
+    el.addEventListener("blur", function () { el.classList.remove("is-hover"); tipHide(); });
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); show(Math.max(0, Math.min(n - 1, cur + (e.key === "ArrowLeft" ? -1 : 1)))); }
+    });
+  }
+
+  function barList(rows, opts) {
+    if (!rows.length) return '<p class="empty">' + opts.empty + "</p>";
+    var max = Math.max.apply(null, rows.map(function (r) { return r.n; })) || 1;
+    return '<ul class="bl">' + rows.map(function (r) {
+      var share = opts.total ? pct(r.n, opts.total) : null;
+      return '<li tabindex="0" data-tip="' + esc("<b>" + fmt(r.n) + "</b> " + opts.unit + (share != null ? " · " + share + "%" : "") + "<br><span>" + esc(r.label) + "</span>") + '" aria-label="' + esc(r.label + ": " + fmt(r.n) + " " + opts.unit) + '">'
+        + '<span class="n">' + (r.icon ? '<img src="' + esc(r.icon) + '" alt="">' : "") + "<span" + (r.sub ? ' class="sub"' : "") + ">" + esc(r.label) + "</span></span>"
+        + '<span class="v">' + fmt(r.n) + '</span><span class="b"><i style="width:' + (r.n / max * 100) + '%"></i></span></li>';
+    }).join("") + "</ul>";
+  }
+  function lists(v, g) {
+    if (v) {
+      $("pages").innerHTML = barList(v.pages.map(function (p) { return { label: p.x || "/", n: +p.y || 0 }; }), { unit: "page views", total: v.pageviews, empty: "No page views in this period." });
+      $("sources").innerHTML = barList(v.refs.map(function (r) { return { label: String(r.x).replace(/^www\./, ""), n: +r.y || 0 }; }), { unit: "visitors", total: v.visitors, empty: "Mostly direct visits — no referring sites in this period." });
+    } else {
+      $("pages").innerHTML = $("sources").innerHTML = '<p class="empty">Needs Umami.</p>';
+    }
+    if (g) {
+      var rows = SHOWN.map(function (t) { return { label: APPS[t].name, icon: APPS[t].icon, n: g.by[t] || 0 }; });
+      var other = 0; HIDDEN.forEach(function (t) { other += g.by[t] || 0; });
+      Object.keys(g.by).forEach(function (t) { if (SHOWN.indexOf(t) < 0 && HIDDEN.indexOf(t) < 0) other += g.by[t]; });
+      if (other) rows.push({ label: "Hidden apps", n: other, sub: true });
+      $("apps").innerHTML = barList(rows, { unit: "downloads", total: g.total, empty: "No downloads yet." });
+      var vs = g.versions.filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.at < a.at ? -1 : 1; });
+      $("vers").innerHTML = "<table><thead><tr><th>Version</th><th>Released</th><th class=r>Downloads</th></tr></thead><tbody>"
+        + vs.map(function (x) { return "<tr><td>" + esc(x.name) + "</td><td>" + esc(dateLabel(String(x.at).slice(0, 10), { day: "numeric", month: "short", year: "numeric" })) + "</td><td class=r>" + fmt(x.n) + "</td></tr>"; }).join("") + "</tbody></table>";
+    } else {
+      $("apps").innerHTML = '<p class="empty">Couldn’t reach GitHub.</p>'; $("vers").innerHTML = "";
     }
   }
-  document.getElementById("refresh").addEventListener("click",load);
+
+  function banner(msgs) {
+    $("banner").innerHTML = msgs.join("");
+    var save = $("umamiSave");
+    if (save) {
+      var go = function () { var k = ($("umamiKey").value || "").trim(); if (!k) return; localStorage.setItem(UMAMI_KEY, k); memo = {}; load(); };
+      save.addEventListener("click", go);
+      $("umamiKey").addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+    }
+  }
+  function connectHTML(err) {
+    return '<div class="st-banner' + (err ? " err" : "") + '"><span>' + (err ? esc(err) + " " : "") + "<b>Connect Umami</b> to fill in the visits. If Studio is connected in this browser it already is. "
+      + '<a href="https://cloud.umami.is/settings/api-keys" target="_blank" rel="noopener">Make an API key</a>.</span>'
+      + '<span class="st-connect"><input id="umamiKey" type="password" placeholder="api_…" autocomplete="off" aria-label="Umami API key"><button class="st-btn dark" id="umamiSave" type="button">Connect</button></span></div>';
+  }
+
+  function render() {
+    if (!last) return;
+    var v = last.v, g = last.g, dl = g ? downloadsInRange(g.total) : null;
+    tiles(v, g, dl); funnel(v, g, dl); trend(v); lists(v, g);
+  }
+
+  function load() {
+    [].forEach.call(document.querySelectorAll(".st-seg button"), function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-days") === days)); });
+    $("st").classList.add("is-loading");
+    var want = days;
+    var vp = DEMO ? Promise.resolve(demoVisits()) : hasKey() ? visits().then(null, function (e) { return { error: e.message || String(e) }; }) : Promise.resolve(null);
+    var gp = github().then(null, function (e) { return { error: e.message || String(e) }; });
+    Promise.all([vp, gp]).then(function (res) {
+      if (want !== days) return;
+      var v = res[0], g = res[1], msgs = [];
+      if (DEMO) msgs.push('<div class="st-banner"><span><b>Sample visits.</b> The Umami numbers on this page are made up for a preview (<code>?demo</code>); downloads are live from GitHub.</span></div>');
+      else if (!v) msgs.push(connectHTML());
+      else if (v.error) { msgs.push(connectHTML(v.error)); v = null; }
+      if (g && g.error) { msgs.push('<div class="st-banner err">Couldn’t load downloads: ' + esc(g.error) + "</div>"); g = null; }
+      last = { v: v, g: g };
+      banner(msgs);
+      render();
+      $("asof").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+      if (v && hasKey() && !DEMO) {
+        $("asof").insertAdjacentHTML("beforeend", ' · <button class="st-btn link" id="umamiForget" type="button">Change Umami key</button>');
+        $("umamiForget").addEventListener("click", function () { if (confirm("Forget the Umami key on this device? (Studio uses the same one.)")) { localStorage.removeItem(UMAMI_KEY); memo = {}; load(); } });
+      }
+      $("st").classList.remove("is-loading");
+    });
+  }
+
+  /* ---------------- tooltip (hover + keyboard focus) ---------------- */
+  var tip = $("tip");
+  function tipShow(html, x, y) {
+    tip.innerHTML = html; tip.classList.add("on");
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + "px";
+    tip.style.top = (y - h - 14 < 8 ? y + 18 : y - h - 14) + "px";
+  }
+  function tipHide() { tip.classList.remove("on"); }
+  document.addEventListener("pointermove", function (e) {
+    var t = e.target.closest && e.target.closest("[data-tip]");
+    if (t) tipShow(t.getAttribute("data-tip"), e.clientX, e.clientY); else if (!e.target.closest(".lc")) tipHide();
+  });
+  document.addEventListener("focusin", function (e) {
+    var t = e.target.closest && e.target.closest("[data-tip]"); if (!t) return;
+    var b = t.getBoundingClientRect(); tipShow(t.getAttribute("data-tip"), b.left + Math.min(b.width / 2, 260), b.top);
+  });
+  document.addEventListener("focusout", function (e) { if (e.target.closest && e.target.closest("[data-tip]")) tipHide(); });
+  addEventListener("scroll", tipHide, { passive: true });
+
+  document.querySelector(".st-seg").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    days = +b.getAttribute("data-days"); localStorage.setItem(RANGE_KEY, String(days)); load();
+  });
+  $("refresh").addEventListener("click", function () { memo = {}; load(); });
+  load();
 })();
 </script>
 </body>
